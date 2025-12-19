@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Wu.老爺&夫人 AI小遊戲 寶可夢消消樂</title>
+    <style>
+        :root {
+            --block-size: 45px;
+            --cols: 8;
+            --rows: 13;
+            --canvas-width: calc(var(--block-size) * var(--cols));
+            --canvas-height: calc(var(--block-size) * var(--rows));
+        }
+
+        body {
+            margin: 0; padding: 0;
+            font-family: 'Microsoft JhengHei', sans-serif;
+            background-color: #1a1a2e;
+            background-image: 
+                radial-gradient(white, rgba(255,255,255,.2) 2px, transparent 3px),
+                radial-gradient(white, rgba(255,255,255,.15) 1px, transparent 2px),
+                radial-gradient(white, rgba(255,255,255,.1) 2px, transparent 3px);
+            background-size: 550px 550px, 350px 350px, 250px 250px; 
+            height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center;
+            color: #ecf0f1; user-select: none; touch-action: none; overflow: hidden;
+        }
+
+        .game-header {
+            margin-bottom: 15px; padding: 10px 30px;
+            background: rgba(15, 15, 25, 0.9);
+            border: 2px solid #f1c40f; border-radius: 50px;
+            box-shadow: 0 0 20px rgba(241, 196, 15, 0.4);
+            text-align: center; z-index: 10;
+        }
+        .game-header h1 { margin: 0; font-size: 22px; color: #f1c40f; text-shadow: 2px 2px 0 #000; }
+
+        .main-container {
+            display: flex; gap: 20px;
+            background: rgba(20, 20, 35, 0.95);
+            padding: 20px; border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+        }
+
+        .sidebar { width: 160px; display: flex; flex-direction: column; text-align: center; }
+        .sidebar h2 { color: #f1c40f; margin: 0 0 10px 0; border-bottom: 2px solid #f1c40f; display: inline-block; font-size: 16px; }
+
+        #game-wrapper {
+            border: 3px solid #34495e; border-radius: 10px;
+            background: rgba(0, 0, 0, 0.8);
+            position: relative;
+            width: var(--canvas-width); height: var(--canvas-height);
+        }
+        canvas { display: block; }
+
+        .panel-box { background: rgba(255,255,255,0.05); padding: 10px; border-radius: 10px; margin-bottom: 10px; }
+        #score { font-size: 36px; color: #f1c40f; font-weight: bold; margin: 5px 0; display: block; }
+        
+        .game-btn {
+            width: 100%; padding: 12px; border: none; border-radius: 50px; 
+            font-size: 18px; font-weight: bold; cursor: pointer; color: white;
+            margin-bottom: 10px; transition: transform 0.1s;
+        }
+        .game-btn:active { transform: scale(0.95); }
+        #start-btn { background: #27ae60; }
+        #pause-btn { background: #e67e22; display: none; }
+
+        .cheerleader-container { margin-top: auto; height: 120px; display: flex; justify-content: center; align-items: flex-end; }
+        #pikachu-cheer { width: 100px; height: 100px; object-fit: contain; filter: drop-shadow(0 0 10px gold); }
+        .jump { animation: jump 0.5s ease-in-out; }
+        @keyframes jump { 0% { transform: scale(1); } 50% { transform: scale(1.3) translateY(-20px); } 100% { transform: scale(1); } }
+
+        .controls-info { font-size: 12px; color: #aaa; background: rgba(255,255,255,0.05); padding: 10px; border-radius: 8px; text-align: left; line-height: 1.5; }
+    </style>
+</head>
+<body>
+
+<div class="game-header">
+    <h1>[ Wu.老爺&夫人 AI小遊戲 寶可夢消消樂 ]</h1>
+</div>
+
+<div class="main-container">
+    <div class="sidebar">
+        <h2>🏆 榮譽榜</h2>
+        <div style="height:120px; overflow-y:auto; font-size:13px; text-align:left;" id="leaderboard-list">載入中...</div>
+        <div class="cheerleader-container">
+            <img id="pikachu-cheer" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/25.gif" onerror="this.style.display='none'">
+        </div>
+    </div>
+
+    <div class="game-center">
+        <div id="game-wrapper">
+            <canvas id="gameCanvas"></canvas>
+        </div>
+    </div>
+
+    <div class="sidebar">
+        <div class="panel-box">
+            <div style="color:#aaa; font-size:12px;">當前得分</div>
+            <span id="score">0</span>
+            <div id="speed-level" style="color:#2ecc71; font-size:12px;">速度: 1.0x</div>
+        </div>
+
+        <div>
+            <button id="start-btn" class="game-btn">開始遊戲</button>
+            <button id="pause-btn" class="game-btn">暫停 (P)</button>
+        </div>
+
+        <div class="controls-info">
+            <strong>🎮 指南</strong><br>
+            ⬅️ ➡️ : 移動<br>
+            ⬇️ : 加速<br>
+            ⬆️ : 換順序<br>
+            <span style="color:#f1c40f;">空白鍵 : 轉向</span><br>
+            <hr style="border-color:#444; margin:5px 0;">
+            4消:5分 | 5消:6分<br>
+            6消:8分 | 6+:15分<br>
+            <span style="color:#e74c3c;">600分 卡比獸登場</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- 1. 優先綁定按鈕 (防止程式崩潰導致按鈕失效) ---
+    const startBtn = document.getElementById('start-btn');
+    const pauseBtn = document.getElementById('pause-btn');
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const cheerImg = document.getElementById('pikachu-cheer');
+
+    // **關鍵修復**：直接綁定點擊事件，不依賴其他初始化邏輯
+    startBtn.onclick = function() {
+        console.log("Start button clicked");
+        startBtn.style.display = 'none';
+        pauseBtn.style.display = 'block';
+        pauseBtn.innerText = '暫停 (P)';
+        isPaused = false;
+        resetGame();
+        spawnPiece();
+        startGameLoop();
+    };
+
+    pauseBtn.onclick = function() {
+        isPaused = !isPaused;
+        if (isPaused) {
+            clearInterval(gameInterval);
+            pauseBtn.innerText = '繼續';
+            drawPaused();
+        } else {
+            pauseBtn.innerText = '暫停 (P)';
+            startGameLoop();
+        }
+    };
+
+    // --- 2. 遊戲資源與設定 ---
+    const BLOCK_SIZE = 45;
+    const COLS = 8;
+    const ROWS = 13;
+    canvas.width = BLOCK_SIZE * COLS;
+    canvas.height = BLOCK_SIZE * ROWS;
+
+    // 官方圖源 (Netlify 可用)
+    const ASSETS = [
+        "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png", // 皮卡丘
+        "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/7.png",  // 傑尼龜
+        "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/1.png",  // 妙蛙種子
+        "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/4.png",  // 小火龍
+        "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/143.png" // 卡比獸
+    ];
+
+    const FALLBACK_COLORS = ['#f1c40f', '#3498db', '#2ecc71', '#e74c3c', '#34495e'];
+    let IMAGES = [];
+
+    // --- 3. 變數 ---
+    let board = [];
+    let score = 0;
+    let currentPiece = null;
+    let gameInterval = null;
+    let isMatching = false;
+    let isPaused = false;
+    const BASE_SPEED = 800;
+    const STORAGE_KEY = 'WuPokeGame_New'; // **更換 Key 避免讀到舊資料崩潰**
+
+    // --- 4. 初始化 ---
+    try {
+        // 預載圖片
+        ASSETS.forEach((src, i) => {
+            const img = new Image();
+            img.crossOrigin = "Anonymous";
+            img.src = src;
+            IMAGES[i] = img;
+        });
+
+        // 載入排行榜 (使用 try-catch 防止崩潰)
+        updateLeaderboard();
+        drawIntro();
+    } catch (error) {
+        console.error("初始化錯誤:", error);
+        // 就算出錯，至少畫出背景讓玩家知道網頁活著
+        drawIntro();
+    }
+
+    // --- 5. 核心邏輯 ---
+    function resetGame() {
+        board = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+        score = 0;
+        updateUI();
+    }
+
+    function spawnPiece() {
+        const x = 3; 
+        const maxType = score >= 600 ? 5 : 4; // 600分後加入卡比獸
+        const count = score >= 600 ? 4 : 3;   // 600分後變4連
+
+        let blocks = [];
+        for(let i=0; i<count; i++) blocks.push(Math.floor(Math.random() * maxType));
+
+        currentPiece = { x, y: 0, blocks, isHorizontal: false };
+
+        if (!isValid(x, 0, false)) endGame();
+    }
+
+    function startGameLoop() {
+        clearInterval(gameInterval);
+        gameInterval = setInterval(() => {
+            if (!isPaused && !isMatching) {
+                if (isValid(currentPiece.x, currentPiece.y + 1, currentPiece.isHorizontal)) {
+                    currentPiece.y++;
+                } else {
+                    lockPiece();
+                }
+                draw();
+            }
+        }, BASE_SPEED);
+    }
+
+    function move(dir) {
+        if (isValid(currentPiece.x + dir, currentPiece.y, currentPiece.isHorizontal)) {
+            currentPiece.x += dir;
+            draw();
+        }
+    }
+
+    function rotate() {
+        // 變換順序
+        const last = currentPiece.blocks.pop();
+        currentPiece.blocks.unshift(last);
+        draw();
+    }
+
+    function toggleDir() {
+        // 直橫切換
+        if (isValid(currentPiece.x, currentPiece.y, !currentPiece.isHorizontal)) {
+            currentPiece.isHorizontal = !currentPiece.isHorizontal;
+            draw();
+        } else if (isValid(currentPiece.x - 1, currentPiece.y, !currentPiece.isHorizontal)) {
+            currentPiece.x--;
+            currentPiece.isHorizontal = !currentPiece.isHorizontal;
+            draw();
+        }
+    }
+
+    function drop() {
+        while (isValid(currentPiece.x, currentPiece.y + 1, currentPiece.isHorizontal)) {
+            currentPiece.y++;
+        }
+        lockPiece();
+        draw();
+    }
+
+    function isValid(x, y, isH) {
+        if (!currentPiece) return false;
+        for (let i = 0; i < currentPiece.blocks.length; i++) {
+            let bx = isH ? x + i : x;
+            let by = isH ? y : y + i;
+            if (bx < 0 || bx >= COLS || by >= ROWS) return false;
+            if (by >= 0 && board[by][bx] !== null) return false;
+        }
+        return true;
+    }
+
+    function lockPiece() {
+        for (let i = 0; i < currentPiece.blocks.length; i++) {
+            let bx = currentPiece.isHorizontal ? currentPiece.x + i : currentPiece.x;
+            let by = currentPiece.isHorizontal ? currentPiece.y : currentPiece.y + i;
+            if(by < 0) { endGame(); return; }
+            board[by][bx] = currentPiece.blocks[i];
+        }
+        checkMatches();
+    }
+
+    function checkMatches() {
+        let matched = new Set();
+        let visited = new Set();
+
+        // 搜尋所有連通塊 (Flood Fill)
+        for(let r=0; r<ROWS; r++) {
+            for(let c=0; c<COLS; c++) {
+                if(board[r][c] !== null && !visited.has(r+','+c)) {
+                    let group = getGroup(r, c, board[r][c]);
+                    group.forEach(p => visited.add(p.r+','+p.c));
+                    if(group.length >= 4) {
+                        group.forEach(p => matched.add(p.r+','+p.c));
+                    }
+                }
+            }
+        }
+
+        if (matched.size > 0) {
+            isMatching = true;
+            cheerImg.classList.add('jump'); 
+            setTimeout(() => cheerImg.classList.remove('jump'), 500);
+
+            // 計分
+            let n = matched.size;
+            if(n==4) score+=5; else if(n==5) score+=6; else if(n==6) score+=8; else score+=15;
+            updateUI();
+
+            setTimeout(() => {
+                matched.forEach(k => {
+                    let [r, c] = k.split(',').map(Number);
+                    board[r][c] = null;
+                });
+                applyGravity();
+                setTimeout(() => { isMatching=false; checkMatches(); }, 300);
+            }, 300);
+        } else {
+            isMatching = false;
+            spawnPiece();
+        }
+    }
+
+    function getGroup(r, c, type) {
+        let group = [];
+        let queue = [{r,c}];
+        let seen = new Set([r+','+c]);
+        while(queue.length) {
+            let curr = queue.pop();
+            group.push(curr);
+            [[0,1],[0,-1],[1,0],[-1,0]].forEach(d => {
+                let nr=curr.r+d[0], nc=curr.c+d[1];
+                if(nr>=0 && nr<ROWS && nc>=0 && nc<COLS && 
+                   board[nr][nc]===type && !seen.has(nr+','+nc)) {
+                    seen.add(nr+','+nc);
+                    queue.push({r:nr, c:nc});
+                }
+            });
+        }
+        return group;
+    }
+
+    function applyGravity() {
+        for(let c=0; c<COLS; c++) {
+            let write = ROWS-1;
+            for(let r=ROWS-1; r>=0; r--) {
+                if(board[r][c] !== null) {
+                    board[write][c] = board[r][c];
+                    if(write !== r) board[r][c] = null;
+                    write--;
+                }
+            }
+        }
+        draw();
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        ctx.strokeStyle = 'rgba(255,255,255,0.1)'; ctx.lineWidth = 1;
+        for(let i=0; i<=COLS; i++) { ctx.beginPath(); ctx.moveTo(i*BLOCK_SIZE,0); ctx.lineTo(i*BLOCK_SIZE,canvas.height); ctx.stroke(); }
+        for(let i=0; i<=ROWS; i++) { ctx.beginPath(); ctx.moveTo(0,i*BLOCK_SIZE); ctx.lineTo(canvas.width,i*BLOCK_SIZE); ctx.stroke(); }
+
+        for(let r=0; r<ROWS; r++) {
+            for(let c=0; c<COLS; c++) {
+                if(board[r][c] !== null) drawBlock(c, r, board[r][c]);
+            }
+        }
+
+        if(currentPiece && !isMatching && !isPaused) {
+            for(let i=0; i<currentPiece.blocks.length; i++) {
+                let bx = currentPiece.isHorizontal ? currentPiece.x + i : currentPiece.x;
+                let by = currentPiece.isHorizontal ? currentPiece.y : currentPiece.y + i;
+                if(by >= 0) drawBlock(bx, by, currentPiece.blocks[i]);
+            }
+            // 外框
+            ctx.strokeStyle = '#f1c40f'; ctx.lineWidth = 3;
+            let w = currentPiece.isHorizontal ? currentPiece.blocks.length * BLOCK_SIZE : BLOCK_SIZE;
+            let h = currentPiece.isHorizontal ? BLOCK_SIZE : currentPiece.blocks.length * BLOCK_SIZE;
+            ctx.strokeRect(currentPiece.x * BLOCK_SIZE, currentPiece.y * BLOCK_SIZE, w, h);
+        }
+    }
+
+    function drawBlock(x, y, type) {
+        const img = IMAGES[type];
+        const px = x * BLOCK_SIZE;
+        const py = y * BLOCK_SIZE;
+        
+        // **安全機制**：如果圖片下載好了就畫圖，不然就畫顏色，絕對不留白
+        if(img && img.complete && img.naturalWidth > 0) {
+            ctx.drawImage(img, px+2, py+2, BLOCK_SIZE-4, BLOCK_SIZE-4);
+        } else {
+            ctx.fillStyle = FALLBACK_COLORS[type];
+            ctx.fillRect(px+2, py+2, BLOCK_SIZE-4, BLOCK_SIZE-4);
+        }
+    }
+
+    function drawIntro() {
+        ctx.fillStyle = 'rgba(0,0,0,0.5)';
+        ctx.fillRect(0,0,canvas.width, canvas.height);
+        ctx.fillStyle = 'white'; ctx.font = '20px Microsoft JhengHei'; ctx.textAlign = 'center';
+        ctx.fillText("歡迎挑戰!", canvas.width/2, canvas.height/2);
+    }
+
+    function drawPaused() {
+        ctx.fillStyle = 'rgba(0,0,0,0.5)';
+        ctx.fillRect(0,0,canvas.width, canvas.height);
+        ctx.fillStyle = 'white'; ctx.font = '30px Microsoft JhengHei'; ctx.textAlign = 'center';
+        ctx.fillText("遊戲暫停", canvas.width/2, canvas.height/2);
+    }
+
+    function updateUI() { document.getElementById('score').innerText = score; }
+
+    function endGame() {
+        clearInterval(gameInterval);
+        setTimeout(() => {
+            alert(`遊戲結束！得分：${score}`);
+            let name = prompt("請輸入名字 (限英數)：");
+            if(name && /^[a-zA-Z0-9]+$/.test(name)) {
+                try {
+                    let list = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+                    if(!Array.isArray(list)) list = [];
+                    list.push({name, score});
+                    list.sort((a,b) => b.score - a.score);
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0,5)));
+                    updateLeaderboard();
+                } catch(e) {
+                    console.error("儲存失敗", e);
+                }
+            }
+            location.reload();
+        }, 100);
+    }
+
+    function updateLeaderboard() {
+        try {
+            let list = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+            if(!Array.isArray(list)) list = [];
+            let html = list.map((s,i) => `<div>${i+1}. ${s.name} : ${s.score}</div>`).join('');
+            document.getElementById('leaderboard-list').innerHTML = html || '尚無紀錄';
+        } catch(e) {
+            document.getElementById('leaderboard-list').innerHTML = '讀取錯誤';
+        }
+    }
+
+    document.addEventListener('keydown', e => {
+        if(isPaused || isMatching || !currentPiece) return;
+        if(e.key === 'ArrowLeft') move(-1);
+        if(e.key === 'ArrowRight') move(1);
+        if(e.key === 'ArrowDown') drop();
+        if(e.key === 'ArrowUp') rotate();
+        if(e.key === ' ') { e.preventDefault(); toggleDir(); }
+        if(e.key === 'p' || e.key === 'P') pauseBtn.click();
+    });
+
+    let tx=0, ty=0;
+    canvas.addEventListener('touchstart', e => { tx=e.touches[0].clientX; ty=e.touches[0].clientY; e.preventDefault(); }, {passive:false});
+    canvas.addEventListener('touchend', e => {
+        let dx = e.changedTouches[0].clientX - tx;
+        let dy = e.changedTouches[0].clientY - ty;
+        if(Math.abs(dx) > 30) move(dx>0?1:-1);
+        else if(dy > 30) drop();
+        else rotate();
+    });
+
+</script>
+</body>
+</html>
