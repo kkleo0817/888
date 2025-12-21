@@ -1,20 +1,39 @@
+沒問題！這是 **Ver.14 (巨型角色 & 真實生存時間版)**。
+
+**主要更新內容：**
+
+1. **角色巨大化 (1.5倍)**：
+* **皮卡丘/雷丘**：從 60px 放大至 **90px**。
+* **卡比獸**：從 120px 放大至 **180px**（佔據畫面相當大的比例，接球更容易，但閃躲炸彈更難，非常有魄力！）。
+
+
+2. **生存時間計算優化**：
+* 不再只顯示固定的 120 秒。
+* 現在會計算**「實際存活的總秒數」**。如果您吃了時間道具 (+5s)，讓遊戲變長，或者在 50 秒時不幸陣亡，結算畫面都會顯示您準確的生存時長（例如：`125.5s`）。
+
+
+
+請使用以下完整程式碼：
+
+```html
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Wu.老爺&夫人的AI 皮卡丘生存戰 Ver.12.2 (滿版適配版)</title>
-    <meta name="description" content="修復頂部黑邊，完美適配手機全螢幕與安全區域！">
+    <title>Wu.老爺&夫人的AI 皮卡丘生存戰 Ver.14 (巨型角色版)</title>
+    <meta name="description" content="角色放大1.5倍！真實生存時間結算！">
     <style>
         /* --- 全局設定 --- */
         body {
             margin: 0;
+            background-color: #1a237e; 
             background: linear-gradient(135deg, #1c1c1c, #2c3e50);
             font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
             touch-action: none;
             display: flex;
             justify-content: center;
-            align-items: center; /* 電腦版維持置中 */
+            align-items: center;
             min-height: 100vh;
             height: 100dvh;
             color: white;
@@ -50,8 +69,7 @@
         #ui-layer {
             position: absolute;
             top: 0; left: 0; width: 100%;
-            /* 增加 padding 來避開手機劉海，預設 10px */
-            padding: 10px 15px; 
+            padding: max(10px, env(safe-area-inset-top)) 15px 10px 15px;
             box-sizing: border-box;
             display: flex;
             justify-content: space-between;
@@ -91,7 +109,7 @@
         /* --- 讚美詞系統 --- */
         #praise-box {
             position: absolute;
-            top: 80px; /* 稍微往下移，避免與加厚的頂部欄重疊 */
+            top: 100px;
             left: 0; width: 100%;
             text-align: center;
             pointer-events: none;
@@ -126,7 +144,7 @@
 
         /* --- 遊戲內提示 --- */
         #status-alert {
-            position: absolute; top: 150px; width: 100%;
+            position: absolute; top: 170px; width: 100%;
             text-align: center; pointer-events: none;
             display: none; z-index: 11;
         }
@@ -143,7 +161,7 @@
         }
         @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.1); } }
 
-        /* --- 召喚卡比獸超大特效 --- */
+        /* --- 召喚卡比獸特效 --- */
         #summon-alert {
             position: absolute;
             top: 50%; left: 50%;
@@ -218,7 +236,7 @@
             display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px;
         }
         .ball-item { display: flex; align-items: center; font-size: 15px; }
-        .ball-icon { font-size: 20px; margin-right: 8px; width: 25px; text-align: center;}
+        .ball-icon { width: 25px; height: 25px; margin-right: 8px; vertical-align: middle;}
 
         .input-group { margin-top: 15px; width: 100%; }
         .name-input {
@@ -291,34 +309,10 @@
             40%, 60% { transform: translate3d(6px, 0, 0); }
         }
 
-        /* --- 針對手機版的重要修復 (關鍵修改區) --- */
+        /* --- 針對手機版 --- */
         @media (max-width: 600px) {
-            body {
-                /* 手機版：取消置中，改為置頂，確保填滿頂部 */
-                align-items: flex-start;
-                background: #1a237e; /* 讓 body 背景色跟遊戲背景一致，掩蓋任何縫隙 */
-            }
-            #game-wrapper {
-                /* 填滿高度，移除圓角 */
-                height: 100dvh;
-                max-height: none;
-                border: none;
-                border-radius: 0;
-            }
-            #ui-layer {
-                /* 加入安全區域設定，避開瀏海 */
-                padding-top: max(15px, env(safe-area-inset-top));
-                height: auto;
-                min-height: 60px;
-                align-items: flex-start;
-            }
-            #praise-box {
-                /* 讚美詞往下推，避開變厚的 UI 欄 */
-                top: 100px;
-            }
-            #status-alert {
-                top: 160px;
-            }
+            body { align-items: flex-start; }
+            #game-wrapper { height: 100dvh; max-height: none; border: none; border-radius: 0; }
             .title { font-size: 22px; margin-bottom: 5px; }
             .result-panel { padding: 10px; width: 95%; margin: 5px 0; }
             .result-panel p { font-size: 13px; line-height: 1.3; }
@@ -364,12 +358,15 @@
         <div id="mobile-controls"><div>⬅️ 左跑</div><div>右跑 ➡️</div></div>
 
         <div id="start-screen" class="overlay-screen">
-            <div class="title">Wu.老爺&夫人的<br>AI 皮卡丘生存戰<br><span style="font-size:18px; color:#fff;">Ver.12.2 滿版適配版</span></div>
+            <div class="title">Wu.老爺&夫人的<br>AI 皮卡丘生存戰<br><span style="font-size:18px; color:#fff;">Ver.14 巨型角色版</span></div>
             <div class="result-panel">
                 <p>⚡ <b>玩法說明：</b><br>左右移動接球，躲避炸彈！<br>生存 120 秒即可獲勝。</p>
                 <hr style="border-color:rgba(255,255,255,0.2)">
                 <p style="font-size:12px; color:#ddd; line-height: 1.6;">
-                    🔴+1 | 🔵+2 | ⚫+3 | 🟣+10<br>
+                    <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png" width="15" style="vertical-align:middle;">+1 | 
+                    <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/great-ball.png" width="15" style="vertical-align:middle;">+2 | 
+                    <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/ultra-ball.png" width="15" style="vertical-align:middle;">+3 | 
+                    <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/master-ball.png" width="15" style="vertical-align:middle;">+10<br>
                     🍒加速 | 🧊緩速 | ⏳時間+5s<br>
                     🌈<b>彩色徽章</b>：全員變大師球！(5s)<br>
                     <span style="color:#ff5252">💣炸彈扣血 (4顆心)</span><br>
@@ -393,14 +390,14 @@
             
             <div class="result-panel">
                 <div class="result-row">
-                    <span>⏱️ 生存時間</span>
+                    <span>⏱️ 總生存時長</span>
                     <span id="end-time">0s</span>
                 </div>
                 <div class="ball-stats">
-                    <div class="ball-item"><span class="ball-icon">🔴</span>x<span id="stat-poke">0</span></div>
-                    <div class="ball-item"><span class="ball-icon">🔵</span>x<span id="stat-great">0</span></div>
-                    <div class="ball-item"><span class="ball-icon">⚫</span>x<span id="stat-ultra">0</span></div>
-                    <div class="ball-item"><span class="ball-icon">🟣</span>x<span id="stat-master">0</span></div>
+                    <div class="ball-item"><img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png" class="ball-icon">x<span id="stat-poke">0</span></div>
+                    <div class="ball-item"><img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/great-ball.png" class="ball-icon">x<span id="stat-great">0</span></div>
+                    <div class="ball-item"><img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/ultra-ball.png" class="ball-icon">x<span id="stat-ultra">0</span></div>
+                    <div class="ball-item"><img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/master-ball.png" class="ball-icon">x<span id="stat-master">0</span></div>
                 </div>
                 <div class="result-row total">
                     <span>🏆 總得分</span>
@@ -475,17 +472,21 @@
     }
 
     // --- 圖片素材 ---
-    const pikachuImg = new Image();
-    pikachuImg.src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png';
+    const pikachuImg = new Image(); pikachuImg.src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png';
+    const snorlaxImg = new Image(); snorlaxImg.src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/143.png';
+    const raichuImg = new Image(); raichuImg.src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/26.png';
     
-    const snorlaxImg = new Image();
-    snorlaxImg.src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/143.png';
-
-    const raichuImg = new Image();
-    raichuImg.src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/26.png';
+    const ballImgs = {
+        poke: new Image(), great: new Image(), ultra: new Image(), master: new Image()
+    };
+    ballImgs.poke.src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png';
+    ballImgs.great.src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/great-ball.png';
+    ballImgs.ultra.src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/ultra-ball.png';
+    ballImgs.master.src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/master-ball.png';
 
     let score = 0;
-    let timeLeft = 120; 
+    let timeLeft = 120;
+    let totalTimePlayed = 0; // 新增：紀錄真實遊玩時間
     let maxHearts = 4;
     let currentHearts = 4;
     let ballCounts = { poke: 0, great: 0, ultra: 0, master: 0 };
@@ -510,8 +511,9 @@
         { score: 80,  text: "初露鋒芒！這手速有潛力喔！" }
     ];
 
+    // 角色寬高放大 1.5 倍 (60->90, 120->180)
     const player = {
-        x: 0, y: 0, width: 60, height: 60,
+        x: 0, y: 0, width: 90, height: 90, // 皮卡丘/雷丘 90
         currentSpeed: 0, baseSpeed: 380,
         speedBuffTimer: 0, slowBuffTimer: 0, rainbowTimer: 0,    
         isInvincible: false, invincibleTimer: 0,
@@ -523,11 +525,12 @@
     let keys = {};
     let touchXRelativeToCanvas = null;
 
+    // 道具大小已在 Ver13.1 改為 60
     const items = [
-        { type: 'poke', score: 1, text: '🔴', weight: 50, speed: 200 },
-        { type: 'great', score: 2, text: '🔵', weight: 25, speed: 250 },
-        { type: 'ultra', score: 3, text: '⚫', weight: 10, speed: 320 },
-        { type: 'master', score: 10, text: '🟣', weight: 2, speed: 380 },
+        { type: 'poke', score: 1, isBall: true, weight: 50, speed: 200 },
+        { type: 'great', score: 2, isBall: true, weight: 25, speed: 250 },
+        { type: 'ultra', score: 3, isBall: true, weight: 10, speed: 320 },
+        { type: 'master', score: 10, isBall: true, weight: 2, speed: 380 },
         { type: 'berry', effect: 'speed', text: '🍒', weight: 5, speed: 250 },
         { type: 'slow', effect: 'slow', text: '🧊', weight: 5, speed: 200 },
         { type: 'rainbow', effect: 'transform', text: '🌈', weight: 1.5, speed: 450 },
@@ -603,9 +606,13 @@
     }
 
     function updateGameLogic(deltaTime) {
+        // 累積真實遊玩時間
+        totalTimePlayed += deltaTime;
+
+        // 召喚卡比獸 (500分) - 變大為 180
         if (score >= 500 && !player.isSnorlax) {
             player.isSnorlax = true;
-            player.width = 120; player.height = 120;
+            player.width = 180; player.height = 180;
             player.y = canvas.height - player.height - 30;
             playSound('evolve');
             showSummonAlert();
@@ -625,6 +632,7 @@
         speedValDisplay.innerText = globalSpeedMultiplier.toFixed(1);
         checkPraise();
 
+        // 倒數計時邏輯 (雖然結算用真實時間，但遊戲結束還是看這個)
         timeLeft -= deltaTime;
         if (timeLeft <= 0) { timeLeft = 0; showResult(true); }
         document.getElementById('time').innerText = Math.ceil(timeLeft);
@@ -694,9 +702,10 @@
     }
 
     function spawnItem() {
+        let baseSize = 60; // 道具基礎大小 (Ver13.1)
         if (player.rainbowTimer > 0) {
             const masterBall = items.find(i => i.type === 'master');
-            drops.push({ ...masterBall, x: Math.random() * (canvas.width - 40), y: -50, size: 40 });
+            drops.push({ ...masterBall, x: Math.random() * (canvas.width - baseSize), y: -baseSize - 10, size: baseSize });
             return;
         }
         const totalWeight = items.reduce((sum, item) => sum + item.weight, 0);
@@ -706,7 +715,7 @@
             if (random < item.weight) { selectedItem = item; break; }
             random -= item.weight;
         }
-        drops.push({ ...selectedItem, x: Math.random() * (canvas.width - 40), y: -50, size: 40 });
+        drops.push({ ...selectedItem, x: Math.random() * (canvas.width - baseSize), y: -baseSize - 10, size: baseSize });
     }
 
     function showStatusAlert(title, desc, color) {
@@ -731,7 +740,7 @@
     function convertBallsToMaster() {
         drops.forEach(drop => {
             if (['poke', 'great', 'ultra', 'bomb'].includes(drop.type)) {
-                drop.type = 'master'; drop.score = 10; drop.text = '🟣'; drop.effect = undefined; 
+                drop.type = 'master'; drop.score = 10; drop.isBall = true; drop.effect = undefined; 
             }
         });
     }
@@ -802,27 +811,29 @@
         }
 
         if (!(player.isInvincible && Math.floor(Date.now() / 100) % 2 === 0)) {
-            // 優先顯示雷丘，再來才是卡比獸或皮卡丘
             let img;
-            if (player.isRaichu) {
-                img = raichuImg;
-            } else if (player.isSnorlax) {
-                img = snorlaxImg;
-            } else {
-                img = pikachuImg;
-            }
+            if (player.isRaichu) { img = raichuImg; } 
+            else if (player.isSnorlax) { img = snorlaxImg; } 
+            else { img = pikachuImg; }
 
             ctx.drawImage(img, player.x, player.y, player.width, player.height);
             
-            // 雷丘特效（額外的發光圈）
             if(player.isRaichu) {
                  ctx.strokeStyle = '#ffeb3b'; ctx.lineWidth = 4; ctx.beginPath();
                  ctx.arc(player.x + player.width/2, player.y + player.height/2, player.width/2 + 8, 0, Math.PI * 2); ctx.stroke();
             }
         }
 
-        ctx.font = '38px Segoe UI Emoji'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        for (let drop of drops) ctx.fillText(drop.text, drop.x + drop.size/2, drop.y + drop.size/2);
+        ctx.font = '52px Segoe UI Emoji'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        
+        for (let drop of drops) {
+            if (drop.isBall && ballImgs[drop.type]) {
+                ctx.drawImage(ballImgs[drop.type], drop.x, drop.y, drop.size, drop.size);
+            } else {
+                ctx.fillStyle = '#ffffff'; 
+                ctx.fillText(drop.text, drop.x + drop.size/2, drop.y + drop.size/2);
+            }
+        }
     }
 
     function startGame() {
@@ -846,13 +857,15 @@
 
     function resetVariables() {
         score = 0; timeLeft = 120; currentHearts = maxHearts; drops = [];
+        totalTimePlayed = 0; // 重置真實時間
         ballCounts = { poke: 0, great: 0, ultra: 0, master: 0 };
-        player.x = canvas.width / 2 - 30; 
+        // 角色初始放大 90
+        player.x = canvas.width / 2 - 45; 
         player.isInvincible = false; player.isRaichu = false;
-        player.isSnorlax = false; player.width = 60; player.height = 60; player.y = canvas.height - player.height - 30;
+        player.isSnorlax = false; player.width = 90; player.height = 90; player.y = canvas.height - player.height - 30;
         player.speedBuffTimer = 0; player.slowBuffTimer = 0; player.rainbowTimer = 0; player.raichuTimer = 0;
         currentPraiseLevel = 0;
-        isGameOver = false; // 確保重置時解鎖遊戲狀態
+        isGameOver = false; 
         updateScore(); updateHearts();
         document.getElementById('time').innerText = timeLeft;
         document.getElementById('pause-btn').innerText = "⏸️";
@@ -869,11 +882,14 @@
         const inputSection = document.getElementById('input-section');
         const btnSubmit = document.getElementById('btn-submit');
         const lowScoreMsg = document.getElementById('low-score-msg');
-        let survivedTime = 120 - Math.ceil(timeLeft);
-        if(isWin) survivedTime = 120;
-        if (isWin) { title.innerText = "🎉 任務達成 🎉"; title.style.color = "#69f0ae"; msg.innerText = "恭喜！你成功存活了 2 分鐘！"; } 
+        
+        // 結算顯示真實時間
+        let finalTime = totalTimePlayed.toFixed(1);
+
+        if (isWin) { title.innerText = "🎉 任務達成 🎉"; title.style.color = "#69f0ae"; msg.innerText = "恭喜！你成功存活下來了！"; } 
         else { title.innerText = "GAME OVER"; title.style.color = "#ff5252"; msg.innerText = "皮卡丘力竭倒下了..."; }
-        document.getElementById('end-time').innerText = survivedTime + 's';
+        
+        document.getElementById('end-time').innerText = finalTime + 's';
         document.getElementById('stat-poke').innerText = ballCounts.poke;
         document.getElementById('stat-great').innerText = ballCounts.great;
         document.getElementById('stat-ultra').innerText = ballCounts.ultra;
@@ -888,8 +904,11 @@
         const name = input.value.trim(); const regex = /^[a-zA-Z0-9]+$/;
         if (!name) { alert("請輸入暱稱！"); return; }
         if (!regex.test(name)) { input.style.borderColor = "#ff5252"; errorMsg.style.display = "block"; return; }
-        let survivedTime = 120 - Math.ceil(timeLeft); if(timeLeft <= 0) survivedTime = 120;
-        saveToLeaderboard(name, score, survivedTime); showLeaderboard();
+        
+        // 排行榜使用真實時間
+        let finalTime = parseFloat(totalTimePlayed.toFixed(1));
+        
+        saveToLeaderboard(name, score, finalTime); showLeaderboard();
     }
     function saveToLeaderboard(name, score, time) {
         let ranks = JSON.parse(localStorage.getItem('pikachu_survival_rank_v9')) || [];
@@ -912,3 +931,5 @@
 </script>
 </body>
 </html>
+
+```
