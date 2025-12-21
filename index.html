@@ -1,10 +1,21 @@
+非常抱歉，這是我在變數重置時的疏忽！
+
+**問題原因：**
+當遊戲結束時，程式將 `isGameOver` 標記設為了 `true`，但在按下「重新開始」並再次進入遊戲時，**忘記把這個標記改回 `false**`，導致遊戲迴圈認為遊戲還在結束狀態，因此畫面卡住不動。
+
+**修復內容：**
+我已經在 `resetVariables()` 函式中加入了 `isGameOver = false;` 的重置指令。
+
+這是修復後的 **Ver.12.1 (完美修復版)**，請直接全選複製覆蓋即可：
+
+```html
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Wu.老爺&夫人的AI 皮卡丘生存戰 Ver.11.5 (召喚特效版)</title>
-    <meta name="description" content="精緻美術！雷之石說明更新！遊戲時間2分鐘！新增召喚卡比獸超大閃爍特效！">
+    <title>Wu.老爺&夫人的AI 皮卡丘生存戰 Ver.12.1 (完美修復版)</title>
+    <meta name="description" content="修復重新開始按鈕無效問題。精緻美術、雷丘進化、卡比獸召喚！">
     <style>
         /* --- 全局設定 --- */
         body {
@@ -16,6 +27,7 @@
             justify-content: center;
             align-items: center;
             min-height: 100vh;
+            height: 100dvh;
             color: white;
             overflow: hidden;
         }
@@ -86,7 +98,7 @@
         }
         #pause-btn:active { transform: scale(0.9); background: rgba(255,255,255,0.4); }
 
-        /* --- 讚美詞系統 (放大版) --- */
+        /* --- 讚美詞系統 --- */
         #praise-box {
             position: absolute;
             top: 70px;
@@ -141,25 +153,21 @@
         }
         @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.1); } }
 
-        /* --- 新增：召喚卡比獸超大特效 --- */
+        /* --- 召喚卡比獸超大特效 --- */
         #summon-alert {
             position: absolute;
-            top: 50%;
-            left: 50%;
+            top: 50%; left: 50%;
             transform: translate(-50%, -50%);
-            font-size: 56px; /* 超大字體 */
+            font-size: 56px;
             font-weight: 900;
             color: #4fc3f7;
             text-shadow: 0 0 25px #0288d1, 0 0 10px #e1f5fe;
             pointer-events: none;
-            display: none; /* 預設隱藏 */
-            z-index: 25;
+            display: none; z-index: 25;
             white-space: nowrap;
             letter-spacing: 4px;
         }
-        .flashing {
-            animation: bigFlash 0.3s infinite alternate;
-        }
+        .flashing { animation: bigFlash 0.3s infinite alternate; }
         @keyframes bigFlash {
             from { opacity: 1; transform: translate(-50%, -50%) scale(1); text-shadow: 0 0 25px #0288d1;}
             to { opacity: 0.7; transform: translate(-50%, -50%) scale(1.05); text-shadow: 0 0 40px #0288d1, 0 0 20px #fff;}
@@ -292,6 +300,18 @@
             30%, 50%, 70% { transform: translate3d(-6px, 0, 0); }
             40%, 60% { transform: translate3d(6px, 0, 0); }
         }
+
+        /* --- 針對手機版的重要修復 --- */
+        @media (max-width: 600px) {
+            body { height: 100dvh; }
+            #game-wrapper { max-height: 100dvh; border: none; border-radius: 0; }
+            .title { font-size: 22px; margin-bottom: 5px; }
+            .result-panel { padding: 10px; width: 95%; margin: 5px 0; }
+            .result-panel p { font-size: 13px; line-height: 1.3; }
+            .btn-primary { margin-top: 10px; padding: 10px 30px; font-size: 18px; }
+            .btn-secondary { margin-top: 8px; font-size: 14px; }
+            #summon-alert { font-size: 32px; }
+        }
     </style>
 </head>
 <body>
@@ -330,7 +350,7 @@
         <div id="mobile-controls"><div>⬅️ 左跑</div><div>右跑 ➡️</div></div>
 
         <div id="start-screen" class="overlay-screen">
-            <div class="title">Wu.老爺&夫人的<br>AI 皮卡丘生存戰<br><span style="font-size:18px; color:#fff;">Ver.11.5 召喚特效版</span></div>
+            <div class="title">Wu.老爺&夫人的<br>AI 皮卡丘生存戰<br><span style="font-size:18px; color:#fff;">Ver.12.1 完美修復版</span></div>
             <div class="result-panel">
                 <p>⚡ <b>玩法說明：</b><br>左右移動接球，躲避炸彈！<br>生存 120 秒即可獲勝。</p>
                 <hr style="border-color:rgba(255,255,255,0.2)">
@@ -339,7 +359,7 @@
                     🍒加速 | 🧊緩速 | ⏳時間+5s<br>
                     🌈<b>彩色徽章</b>：全員變大師球！(5s)<br>
                     <span style="color:#ff5252">💣炸彈扣血 (4顆心)</span><br>
-                    ⚡雷之石：<b>暴走模式！極速無敵但接物扣3分</b><br>
+                    ⚡雷之石：<b>進化雷丘！極速無敵但扣3分</b><br>
                     <span style="color:#4fc3f7; font-weight:bold;">★ 500分 召喚卡比獸！(體型/範圍x2) ★</span>
                 </p>
             </div>
@@ -418,7 +438,6 @@
     const speedValDisplay = document.getElementById('speed-val');
     const praiseTextEl = document.getElementById('praise-text');
 
-    // --- 音效系統 (Web Audio API) ---
     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     function playSound(type) {
         if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -441,14 +460,16 @@
         }
     }
 
-    // --- 圖片素材 (使用高品質 Sprites) ---
+    // --- 圖片素材 ---
     const pikachuImg = new Image();
     pikachuImg.src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png';
     
     const snorlaxImg = new Image();
     snorlaxImg.src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/143.png';
 
-    // 變數初始化
+    const raichuImg = new Image();
+    raichuImg.src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/26.png';
+
     let score = 0;
     let timeLeft = 120; 
     let maxHearts = 4;
@@ -462,7 +483,6 @@
     let globalSpeedMultiplier = 1.0; 
     let currentPraiseLevel = 0;
 
-    // 讚美詞設定
     const praiseMessages = [
         { score: 900, text: "宇宙至尊！這場遊戲的歷史將由你來改寫！" },
         { score: 750, text: "光芒萬丈！太耀眼了，我不敢直視大神！" },
@@ -489,7 +509,6 @@
     let keys = {};
     let touchXRelativeToCanvas = null;
 
-    // 道具清單
     const items = [
         { type: 'poke', score: 1, text: '🔴', weight: 50, speed: 200 },
         { type: 'great', score: 2, text: '🔵', weight: 25, speed: 250 },
@@ -570,18 +589,15 @@
     }
 
     function updateGameLogic(deltaTime) {
-        // 召喚檢查 (500)
         if (score >= 500 && !player.isSnorlax) {
             player.isSnorlax = true;
             player.width = 120; player.height = 120;
             player.y = canvas.height - player.height - 30;
             playSound('evolve');
-            // 觸發召喚特效
             showSummonAlert();
             if (player.x + player.width > canvas.width) player.x = canvas.width - player.width;
         }
 
-        // 速度邏輯
         let levelMultiplier = 1.0;
         if (score >= 150) levelMultiplier = 2.0;
         else if (score >= 100) levelMultiplier = 1.6;
@@ -595,7 +611,6 @@
         speedValDisplay.innerText = globalSpeedMultiplier.toFixed(1);
         checkPraise();
 
-        // 狀態更新
         timeLeft -= deltaTime;
         if (timeLeft <= 0) { timeLeft = 0; showResult(true); }
         document.getElementById('time').innerText = Math.ceil(timeLeft);
@@ -618,7 +633,6 @@
             if (player.raichuTimer <= 0) { player.isRaichu = false; hideStatusAlert(); }
         }
 
-        // 移動
         player.currentSpeed = player.baseSpeed * globalSpeedMultiplier;
         if (player.isSnorlax) player.currentSpeed *= 0.9;
 
@@ -632,7 +646,6 @@
         if (player.x < 0) player.x = 0;
         if (player.x + player.width > canvas.width) player.x = canvas.width - player.width;
 
-        // 生成
         spawnTimer += deltaTime;
         let baseSpawnRate = 0.8;
         let actualSpawnRate = baseSpawnRate / (globalSpeedMultiplier * 0.8);
@@ -691,7 +704,6 @@
         statusAlert.style.display = 'none';
     }
     
-    // 新增：顯示召喚卡比獸特效
     function showSummonAlert() {
         const alertEl = document.getElementById('summon-alert');
         alertEl.style.display = 'block';
@@ -699,7 +711,7 @@
         setTimeout(() => {
             alertEl.style.display = 'none';
             alertEl.classList.remove('flashing');
-        }, 3000); // 3秒後消失
+        }, 3000); 
     }
 
     function convertBallsToMaster() {
@@ -725,7 +737,7 @@
             if (!player.isInvincible) takeDamage();
         } else if (item.type === 'thunder') {
             player.isRaichu = true; player.raichuTimer = 10; player.slowBuffTimer = 0; player.rainbowTimer = 0; 
-            showStatusAlert("⚡ 雷丘暴走中 ⚡", "吃到任何東西扣 3 分!", "#ffeb3b");
+            showStatusAlert("⚡ 雷丘暴走中 ⚡", "進化雷丘！接物扣3分!", "#ffeb3b");
             createFloatingText("⚡MAX SPEED!", player.x, player.y - 40, '#ffeb3b'); playSound('evolve');
         } else if (item.type === 'rainbow') {
             player.rainbowTimer = 5; convertBallsToMaster();
@@ -767,7 +779,6 @@
     function draw() {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         
-        // 彩虹模式背景
         if (player.rainbowTimer > 0) {
             let gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
             gradient.addColorStop(0, "rgba(255, 0, 0, 0.1)"); gradient.addColorStop(0.2, "rgba(255, 165, 0, 0.1)");
@@ -776,13 +787,22 @@
             ctx.fillStyle = gradient; ctx.fillRect(0,0,canvas.width, canvas.height);
         }
 
-        // 繪製角色 (使用精緻圖片)
         if (!(player.isInvincible && Math.floor(Date.now() / 100) % 2 === 0)) {
-            let img = player.isSnorlax ? snorlaxImg : pikachuImg;
+            // 優先顯示雷丘，再來才是卡比獸或皮卡丘
+            let img;
+            if (player.isRaichu) {
+                img = raichuImg;
+            } else if (player.isSnorlax) {
+                img = snorlaxImg;
+            } else {
+                img = pikachuImg;
+            }
+
             ctx.drawImage(img, player.x, player.y, player.width, player.height);
-            // 雷丘特效
+            
+            // 雷丘特效（額外的發光圈）
             if(player.isRaichu) {
-                 ctx.strokeStyle = '#ff6f00'; ctx.lineWidth = 4; ctx.beginPath();
+                 ctx.strokeStyle = '#ffeb3b'; ctx.lineWidth = 4; ctx.beginPath();
                  ctx.arc(player.x + player.width/2, player.y + player.height/2, player.width/2 + 8, 0, Math.PI * 2); ctx.stroke();
             }
         }
@@ -807,7 +827,6 @@
         document.getElementById('input-error').style.display = 'none';
         praiseTextEl.innerText = ""; praiseTextEl.style.opacity = 0;
         hideStatusAlert();
-        // 隱藏可能存在的召喚特效
         document.getElementById('summon-alert').style.display = 'none';
     }
 
@@ -819,6 +838,7 @@
         player.isSnorlax = false; player.width = 60; player.height = 60; player.y = canvas.height - player.height - 30;
         player.speedBuffTimer = 0; player.slowBuffTimer = 0; player.rainbowTimer = 0; player.raichuTimer = 0;
         currentPraiseLevel = 0;
+        isGameOver = false; // 確保重置時解鎖遊戲狀態
         updateScore(); updateHearts();
         document.getElementById('time').innerText = timeLeft;
         document.getElementById('pause-btn').innerText = "⏸️";
@@ -826,7 +846,6 @@
         hideStatusAlert();
     }
 
-    // ... (Result, Submit, Leaderboard functions remain exactly the same as before) ...
     function showResult(isWin) {
         isGameOver = true;
         if(isWin) playSound('master'); else playSound('gameover');
@@ -879,3 +898,5 @@
 </script>
 </body>
 </html>
+
+```
