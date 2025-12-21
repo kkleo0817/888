@@ -3,476 +3,879 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Wu.老爺&夫人 AI小遊戲 寶可夢消消樂</title>
+    <title>Wu.老爺&夫人的AI 皮卡丘生存戰 Ver.11.5 (召喚特效版)</title>
+    <meta name="description" content="精緻美術！雷之石說明更新！遊戲時間2分鐘！新增召喚卡比獸超大閃爍特效！">
     <style>
-        :root {
-            --block-size: 45px;
-            --cols: 8;
-            --rows: 13;
-            --canvas-width: calc(var(--block-size) * var(--cols));
-            --canvas-height: calc(var(--block-size) * var(--rows));
-        }
-
+        /* --- 全局設定 --- */
         body {
-            margin: 0; padding: 0;
-            font-family: 'Microsoft JhengHei', sans-serif;
-            background-color: #1a1a2e;
-            background-image: 
-                radial-gradient(white, rgba(255,255,255,.2) 2px, transparent 3px),
-                radial-gradient(white, rgba(255,255,255,.15) 1px, transparent 2px),
-                radial-gradient(white, rgba(255,255,255,.1) 2px, transparent 3px);
-            background-size: 550px 550px, 350px 350px, 250px 250px; 
-            height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center;
-            color: #ecf0f1; user-select: none; touch-action: none; overflow: hidden;
+            margin: 0;
+            background: linear-gradient(135deg, #1c1c1c, #2c3e50);
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            touch-action: none;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: white;
+            overflow: hidden;
         }
-
-        .game-header {
-            margin-bottom: 15px; padding: 10px 30px;
-            background: rgba(15, 15, 25, 0.9);
-            border: 2px solid #f1c40f; border-radius: 50px;
-            box-shadow: 0 0 20px rgba(241, 196, 15, 0.4);
-            text-align: center; z-index: 10;
-        }
-        .game-header h1 { margin: 0; font-size: 22px; color: #f1c40f; text-shadow: 2px 2px 0 #000; }
-
-        .main-container {
-            display: flex; gap: 20px;
-            background: rgba(20, 20, 35, 0.95);
-            padding: 20px; border-radius: 20px;
-            border: 1px solid rgba(255,255,255,0.1);
-            box-shadow: 0 20px 50px rgba(0,0,0,0.8);
-        }
-
-        .sidebar { width: 160px; display: flex; flex-direction: column; text-align: center; }
-        .sidebar h2 { color: #f1c40f; margin: 0 0 10px 0; border-bottom: 2px solid #f1c40f; display: inline-block; font-size: 16px; }
 
         #game-wrapper {
-            border: 3px solid #34495e; border-radius: 10px;
-            background: rgba(0, 0, 0, 0.8);
             position: relative;
-            width: var(--canvas-width); height: var(--canvas-height);
+            width: 100%;
+            max-width: 480px;
+            height: 800px;
+            max-height: 95vh;
+            background: linear-gradient(to bottom, #1a237e, #0d47a1);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+            border: 4px solid #3949ab;
         }
-        canvas { display: block; }
 
-        .panel-box { background: rgba(255,255,255,0.05); padding: 10px; border-radius: 10px; margin-bottom: 10px; }
-        #score { font-size: 36px; color: #f1c40f; font-weight: bold; margin: 5px 0; display: block; }
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* --- UI 頂部欄 --- */
+        #ui-layer {
+            position: absolute;
+            top: 0; left: 0; width: 100%;
+            padding: 10px 15px;
+            box-sizing: border-box;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(5px);
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            z-index: 10;
+        }
+
+        .stat-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-size: 13px;
+            color: #b3e5fc;
+        }
         
-        .game-btn {
-            width: 100%; padding: 12px; border: none; border-radius: 50px; 
-            font-size: 18px; font-weight: bold; cursor: pointer; color: white;
-            margin-bottom: 10px; transition: transform 0.1s;
+        .stat-value {
+            font-size: 20px;
+            font-weight: 800;
+            color: #fff;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
         }
-        .game-btn:active { transform: scale(0.95); }
-        #start-btn { background: #27ae60; }
-        #pause-btn { background: #e67e22; display: none; }
 
-        .cheerleader-container { margin-top: auto; height: 120px; display: flex; justify-content: center; align-items: flex-end; }
-        #pikachu-cheer { width: 100px; height: 100px; object-fit: contain; filter: drop-shadow(0 0 10px gold); }
-        .jump { animation: jump 0.5s ease-in-out; }
-        @keyframes jump { 0% { transform: scale(1); } 50% { transform: scale(1.3) translateY(-20px); } 100% { transform: scale(1); } }
+        #pause-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            border-radius: 50%;
+            width: 35px; height: 35px;
+            display: flex; justify-content: center; align-items: center;
+            font-size: 18px; cursor: pointer;
+            transition: all 0.2s;
+        }
+        #pause-btn:active { transform: scale(0.9); background: rgba(255,255,255,0.4); }
 
-        .controls-info { font-size: 12px; color: #aaa; background: rgba(255,255,255,0.05); padding: 10px; border-radius: 8px; text-align: left; line-height: 1.5; }
+        /* --- 讚美詞系統 (放大版) --- */
+        #praise-box {
+            position: absolute;
+            top: 70px;
+            left: 0; width: 100%;
+            text-align: center;
+            pointer-events: none;
+            z-index: 9;
+            padding: 0 10px;
+            box-sizing: border-box;
+            height: 60px;
+            display: flex; justify-content: center; align-items: center;
+        }
+        
+        #praise-text {
+            display: inline-block;
+            font-size: 28px;
+            font-weight: 900;
+            color: #ffeb3b;
+            text-shadow: 0 0 8px #ff6f00, 3px 3px 0 #3e2723;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 8px 20px;
+            border-radius: 30px;
+            border: 2px solid rgba(255, 235, 59, 0.5);
+            opacity: 0;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            white-space: nowrap;
+        }
+
+        .pop-in { animation: textPop 0.5s forwards; }
+        @keyframes textPop {
+            0% { opacity: 0; transform: scale(0.2) translateY(40px); }
+            60% { opacity: 1; transform: scale(1.1) translateY(-10px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        /* --- 遊戲內提示 --- */
+        #status-alert {
+            position: absolute; top: 140px; width: 100%;
+            text-align: center; pointer-events: none;
+            display: none; z-index: 11;
+        }
+        #status-alert h2 {
+            margin: 0; font-size: 28px;
+            text-shadow: 0 0 10px rgba(0,0,0,0.8);
+            -webkit-text-stroke: 1px rgba(255,255,255,0.2);
+            animation: pulse 0.5s infinite alternate;
+        }
+        #status-alert span {
+            font-size: 16px; color: #fff;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 4px 10px; border-radius: 10px;
+        }
+        @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.1); } }
+
+        /* --- 新增：召喚卡比獸超大特效 --- */
+        #summon-alert {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 56px; /* 超大字體 */
+            font-weight: 900;
+            color: #4fc3f7;
+            text-shadow: 0 0 25px #0288d1, 0 0 10px #e1f5fe;
+            pointer-events: none;
+            display: none; /* 預設隱藏 */
+            z-index: 25;
+            white-space: nowrap;
+            letter-spacing: 4px;
+        }
+        .flashing {
+            animation: bigFlash 0.3s infinite alternate;
+        }
+        @keyframes bigFlash {
+            from { opacity: 1; transform: translate(-50%, -50%) scale(1); text-shadow: 0 0 25px #0288d1;}
+            to { opacity: 0.7; transform: translate(-50%, -50%) scale(1.05); text-shadow: 0 0 40px #0288d1, 0 0 20px #fff;}
+        }
+
+        #speed-indicator {
+            position: absolute; bottom: 60px; right: 10px;
+            font-size: 12px; color: rgba(255,255,255,0.5);
+            pointer-events: none; font-style: italic;
+        }
+
+        #mobile-controls {
+            display: none;
+            position: absolute; bottom: 20px; width: 100%;
+            justify-content: space-between; padding: 0 30px;
+            box-sizing: border-box; opacity: 0.3;
+            pointer-events: none; color: white; font-size: 24px;
+        }
+
+        /* --- 覆蓋層 --- */
+        .overlay-screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            backdrop-filter: blur(8px);
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+            color: white; z-index: 20;
+            text-align: center; padding: 20px;
+            box-sizing: border-box;
+            transition: opacity 0.3s;
+        }
+
+        .title { 
+            font-size: 32px; color: #ffeb3b; margin-bottom: 10px; 
+            text-shadow: 0 0 15px #f57f17; font-weight: 900; letter-spacing: 2px;
+        }
+
+        .result-panel {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px; padding: 15px;
+            width: 90%; margin: 10px 0;
+            border: 1px solid rgba(255,255,255,0.2);
+            box-sizing: border-box;
+        }
+
+        .result-row {
+            display: flex; justify-content: space-between;
+            margin-bottom: 5px; font-size: 16px;
+            border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 4px;
+        }
+        .result-row.total {
+            border-top: 2px solid rgba(255,255,255,0.3);
+            border-bottom: none; margin-top: 10px; padding-top: 10px;
+            font-weight: bold; font-size: 22px; color: #ffeb3b;
+        }
+
+        .ball-stats {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px;
+        }
+        .ball-item { display: flex; align-items: center; font-size: 15px; }
+        .ball-icon { font-size: 20px; margin-right: 8px; width: 25px; text-align: center;}
+
+        .input-group { margin-top: 15px; width: 100%; }
+        .name-input {
+            width: 70%; padding: 12px;
+            border-radius: 8px; border: 2px solid #ffeb3b;
+            background: rgba(0,0,0,0.5); color: #fff;
+            font-size: 18px; text-align: center;
+            outline: none;
+        }
+        .name-input::placeholder { color: #aaa; font-size: 14px;}
+
+        #low-score-msg {
+            color: #aaa; font-size: 14px; margin-top: 15px;
+            font-style: italic; background: rgba(0,0,0,0.3);
+            padding: 8px 15px; border-radius: 20px;
+        }
+
+        #leaderboard-table {
+            width: 100%; border-collapse: collapse; margin-top: 10px;
+            font-size: 14px;
+        }
+        #leaderboard-table th {
+            background: rgba(255,235,59,0.2); color: #ffeb3b; padding: 8px;
+        }
+        #leaderboard-table td {
+            border-bottom: 1px solid rgba(255,255,255,0.1); padding: 8px 5px;
+        }
+        #leaderboard-table tr:nth-child(1) td { color: #ffd700; font-weight: bold; }
+        #leaderboard-table tr:nth-child(2) td { color: #c0c0c0; font-weight: bold; }
+        #leaderboard-table tr:nth-child(3) td { color: #cd7f32; font-weight: bold; }
+
+        .btn-primary {
+            margin-top: 15px; padding: 12px 40px; font-size: 20px;
+            background: linear-gradient(to bottom, #ffeb3b, #fbc02d);
+            color: #3e2723; border: none; border-radius: 50px;
+            cursor: pointer; box-shadow: 0 5px 0 #f57f17;
+            font-weight: 800; transition: transform 0.1s;
+        }
+        .btn-primary:active { transform: translateY(3px); box-shadow: 0 2px 0 #f57f17; }
+
+        .btn-secondary {
+            margin-top: 10px; padding: 8px 30px; font-size: 16px;
+            background: transparent; border: 2px solid #fff;
+            color: #fff; border-radius: 30px; cursor: pointer; font-weight: bold;
+        }
+
+        .hidden { display: none !important; }
+
+        .floating-text {
+            position: absolute; font-weight: 900; font-size: 26px;
+            pointer-events: none; animation: floatUp 0.8s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+            text-shadow: 2px 2px 0px #000; z-index: 15; white-space: nowrap;
+        }
+        @keyframes floatUp {
+            0% { opacity: 0; transform: translateY(10px) scale(0.5); }
+            50% { opacity: 1; transform: translateY(-20px) scale(1.2); }
+            100% { opacity: 0; transform: translateY(-50px) scale(1); }
+        }
+
+        #damage-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle, transparent 50%, red 120%);
+            opacity: 0; pointer-events: none; transition: opacity 0.1s; z-index: 5;
+        }
+        .shake { animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both; }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-2px, 0, 0); }
+            20%, 80% { transform: translate3d(4px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-6px, 0, 0); }
+            40%, 60% { transform: translate3d(6px, 0, 0); }
+        }
     </style>
 </head>
 <body>
 
-<div class="game-header">
-    <h1>[ Wu.老爺&夫人 AI小遊戲 寶可夢消消樂 ]</h1>
-</div>
+<div id="game-wrapper">
+    <div id="game-container">
+        <canvas id="gameCanvas"></canvas>
+        <div id="damage-overlay"></div>
 
-<div class="main-container">
-    <div class="sidebar">
-        <h2>🏆 榮譽榜</h2>
-        <div style="height:120px; overflow-y:auto; font-size:13px; text-align:left;" id="leaderboard-list">載入中...</div>
-        <div class="cheerleader-container">
-            <img id="pikachu-cheer" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/25.gif" onerror="this.style.display='none'">
+        <div id="ui-layer">
+            <div class="stat-box">
+                <span>SCORE</span>
+                <div class="stat-value" id="score">0</div>
+            </div>
+            <div class="stat-box">
+                <span>TIME</span>
+                <div class="stat-value"><span id="time">120</span>s</div>
+            </div>
+            <div class="stat-box">
+                <span>LIFE</span>
+                <div class="stat-value" id="hearts" style="color:#ff5252; letter-spacing: -2px;">❤️❤️❤️❤️</div>
+            </div>
+            <div id="pause-btn" onclick="togglePause()">⏸️</div>
         </div>
-    </div>
+        
+        <div id="praise-box"><span id="praise-text"></span></div>
 
-    <div class="game-center">
-        <div id="game-wrapper">
-            <canvas id="gameCanvas"></canvas>
-        </div>
-    </div>
-
-    <div class="sidebar">
-        <div class="panel-box">
-            <div style="color:#aaa; font-size:12px;">當前得分</div>
-            <span id="score">0</span>
-            <div id="speed-level" style="color:#2ecc71; font-size:12px;">速度: 1.0x</div>
-        </div>
-
-        <div>
-            <button id="start-btn" class="game-btn">開始遊戲</button>
-            <button id="pause-btn" class="game-btn">暫停 (P)</button>
+        <div id="status-alert">
+            <h2 id="status-title"></h2>
+            <span id="status-desc"></span>
         </div>
 
-        <div class="controls-info">
-            <strong>🎮 指南</strong><br>
-            ⬅️ ➡️ : 移動<br>
-            ⬇️ : 加速<br>
-            ⬆️ : 換順序<br>
-            <span style="color:#f1c40f;">空白鍵 : 轉向</span><br>
-            <hr style="border-color:#444; margin:5px 0;">
-            4消:5分 | 5消:6分<br>
-            6消:8分 | 6+:15分<br>
-            <span style="color:#e74c3c;">600分 卡比獸登場</span>
+        <div id="summon-alert">[召喚卡比獸]</div>
+
+        <div id="speed-indicator">SPEED: x<span id="speed-val">1.0</span></div>
+        <div id="mobile-controls"><div>⬅️ 左跑</div><div>右跑 ➡️</div></div>
+
+        <div id="start-screen" class="overlay-screen">
+            <div class="title">Wu.老爺&夫人的<br>AI 皮卡丘生存戰<br><span style="font-size:18px; color:#fff;">Ver.11.5 召喚特效版</span></div>
+            <div class="result-panel">
+                <p>⚡ <b>玩法說明：</b><br>左右移動接球，躲避炸彈！<br>生存 120 秒即可獲勝。</p>
+                <hr style="border-color:rgba(255,255,255,0.2)">
+                <p style="font-size:12px; color:#ddd; line-height: 1.6;">
+                    🔴+1 | 🔵+2 | ⚫+3 | 🟣+10<br>
+                    🍒加速 | 🧊緩速 | ⏳時間+5s<br>
+                    🌈<b>彩色徽章</b>：全員變大師球！(5s)<br>
+                    <span style="color:#ff5252">💣炸彈扣血 (4顆心)</span><br>
+                    ⚡雷之石：<b>暴走模式！極速無敵但接物扣3分</b><br>
+                    <span style="color:#4fc3f7; font-weight:bold;">★ 500分 召喚卡比獸！(體型/範圍x2) ★</span>
+                </p>
+            </div>
+            <button class="btn-primary" onclick="startGame()">START</button>
+            <button class="btn-secondary" onclick="showLeaderboard(true)">🏆 查看排行榜</button>
         </div>
+
+        <div id="pause-screen" class="overlay-screen hidden">
+            <div class="title">PAUSED</div>
+            <button class="btn-primary" onclick="togglePause()">繼續遊戲</button>
+            <button class="btn-secondary" onclick="resetGame()">放棄並重來</button>
+        </div>
+
+        <div id="result-screen" class="overlay-screen hidden">
+            <div class="title" id="result-title">GAME OVER</div>
+            <p id="result-msg">皮卡丘力竭倒下了...</p>
+            
+            <div class="result-panel">
+                <div class="result-row">
+                    <span>⏱️ 生存時間</span>
+                    <span id="end-time">0s</span>
+                </div>
+                <div class="ball-stats">
+                    <div class="ball-item"><span class="ball-icon">🔴</span>x<span id="stat-poke">0</span></div>
+                    <div class="ball-item"><span class="ball-icon">🔵</span>x<span id="stat-great">0</span></div>
+                    <div class="ball-item"><span class="ball-icon">⚫</span>x<span id="stat-ultra">0</span></div>
+                    <div class="ball-item"><span class="ball-icon">🟣</span>x<span id="stat-master">0</span></div>
+                </div>
+                <div class="result-row total">
+                    <span>🏆 總得分</span>
+                    <span id="final-score">0</span>
+                </div>
+            </div>
+
+            <div class="input-group" id="input-section">
+                <input type="text" id="username-input" class="name-input" placeholder="輸入暱稱 (限英文/數字)" maxlength="10">
+                <div style="font-size:12px; color:#ff5252; margin-top:5px; display:none;" id="input-error">⚠️ 僅限輸入英文與數字</div>
+            </div>
+            <div id="low-score-msg" class="hidden">
+                加油！達到 150 分才能留名排行榜！
+            </div>
+
+            <button id="btn-submit" class="btn-primary" onclick="submitScore()">提交並查看排行</button>
+            <button class="btn-secondary" onclick="resetGame()">重新開始</button>
+        </div>
+
+        <div id="leaderboard-screen" class="overlay-screen hidden">
+            <div class="title">🏆 排行榜 TOP 10</div>
+            <div class="result-panel" style="height: 60%; overflow-y: auto;">
+                <table id="leaderboard-table">
+                    <thead>
+                        <tr>
+                            <th width="15%">#</th>
+                            <th width="35%">暱稱</th>
+                            <th width="25%">分數</th>
+                            <th width="25%">時間</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leaderboard-body"></tbody>
+                </table>
+            </div>
+            <button class="btn-primary" onclick="resetGame()">回到遊戲</button>
+        </div>
+
     </div>
 </div>
 
 <script>
-    // --- 1. 優先綁定按鈕 (防止程式崩潰導致按鈕失效) ---
-    const startBtn = document.getElementById('start-btn');
-    const pauseBtn = document.getElementById('pause-btn');
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
-    const cheerImg = document.getElementById('pikachu-cheer');
+    const container = document.getElementById('game-container');
+    const damageOverlay = document.getElementById('damage-overlay');
+    const statusAlert = document.getElementById('status-alert');
+    const statusTitle = document.getElementById('status-title');
+    const statusDesc = document.getElementById('status-desc');
+    const speedValDisplay = document.getElementById('speed-val');
+    const praiseTextEl = document.getElementById('praise-text');
 
-    // **關鍵修復**：直接綁定點擊事件，不依賴其他初始化邏輯
-    startBtn.onclick = function() {
-        console.log("Start button clicked");
-        startBtn.style.display = 'none';
-        pauseBtn.style.display = 'block';
-        pauseBtn.innerText = '暫停 (P)';
-        isPaused = false;
-        resetGame();
-        spawnPiece();
-        startGameLoop();
-    };
+    // --- 音效系統 (Web Audio API) ---
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playSound(type) {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        const t = audioCtx.currentTime;
 
-    pauseBtn.onclick = function() {
-        isPaused = !isPaused;
-        if (isPaused) {
-            clearInterval(gameInterval);
-            pauseBtn.innerText = '繼續';
-            drawPaused();
-        } else {
-            pauseBtn.innerText = '暫停 (P)';
-            startGameLoop();
+        if (type === 'catch') {
+            osc.type = 'sine';osc.frequency.setValueAtTime(800, t);osc.frequency.exponentialRampToValueAtTime(1200, t + 0.1);gain.gain.setValueAtTime(0.2, t);gain.gain.exponentialRampToValueAtTime(0.01, t + 0.1);osc.start(); osc.stop(t + 0.1);
+        } else if (type === 'master') {
+            osc.type = 'triangle';osc.frequency.setValueAtTime(1200, t);osc.frequency.exponentialRampToValueAtTime(2000, t + 0.2);gain.gain.setValueAtTime(0.3, t);gain.gain.exponentialRampToValueAtTime(0.01, t + 0.3);osc.start(); osc.stop(t + 0.3);
+        } else if (type === 'damage') {
+            osc.type = 'sawtooth';osc.frequency.setValueAtTime(150, t);osc.frequency.linearRampToValueAtTime(50, t + 0.3);gain.gain.setValueAtTime(0.3, t);gain.gain.exponentialRampToValueAtTime(0.01, t + 0.3);osc.start(); osc.stop(t + 0.3);
+        } else if (type === 'evolve') {
+            osc.type = 'square';osc.frequency.setValueAtTime(100, t);osc.frequency.linearRampToValueAtTime(300, t + 0.5);gain.gain.setValueAtTime(0.4, t);gain.gain.exponentialRampToValueAtTime(0.01, t + 0.5);osc.start(); osc.stop(t + 0.5);
+        } else if (type === 'gameover') {
+            osc.type = 'sawtooth';osc.frequency.setValueAtTime(300, t);osc.frequency.exponentialRampToValueAtTime(50, t + 1);gain.gain.setValueAtTime(0.5, t);gain.gain.linearRampToValueAtTime(0, t + 1);osc.start(); osc.stop(t + 1);
         }
-    };
+    }
 
-    // --- 2. 遊戲資源與設定 ---
-    const BLOCK_SIZE = 45;
-    const COLS = 8;
-    const ROWS = 13;
-    canvas.width = BLOCK_SIZE * COLS;
-    canvas.height = BLOCK_SIZE * ROWS;
+    // --- 圖片素材 (使用高品質 Sprites) ---
+    const pikachuImg = new Image();
+    pikachuImg.src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png';
+    
+    const snorlaxImg = new Image();
+    snorlaxImg.src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/143.png';
 
-    // 官方圖源 (Netlify 可用)
-    const ASSETS = [
-        "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png", // 皮卡丘
-        "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/7.png",  // 傑尼龜
-        "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/1.png",  // 妙蛙種子
-        "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/4.png",  // 小火龍
-        "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/143.png" // 卡比獸
+    // 變數初始化
+    let score = 0;
+    let timeLeft = 120; 
+    let maxHearts = 4;
+    let currentHearts = 4;
+    let ballCounts = { poke: 0, great: 0, ultra: 0, master: 0 };
+    let isGameOver = false;
+    let isPaused = true; 
+    let isGameRunning = false; 
+    let lastTime = 0;
+    let spawnTimer = 0;
+    let globalSpeedMultiplier = 1.0; 
+    let currentPraiseLevel = 0;
+
+    // 讚美詞設定
+    const praiseMessages = [
+        { score: 900, text: "宇宙至尊！這場遊戲的歷史將由你來改寫！" },
+        { score: 750, text: "光芒萬丈！太耀眼了，我不敢直視大神！" },
+        { score: 680, text: "萬眾膜拜！你是傳說中的遊戲之神嗎？" },
+        { score: 600, text: "驚為天人！你的手指是不是有加上馬達？" },
+        { score: 550, text: "神乎其技！這根本不是凡人能做到的！" },
+        { score: 450, text: "五體投地！請受小弟一拜，太強了！" },
+        { score: 350, text: "出神入化！你是被耽誤的電競選手吧？" },
+        { score: 240, text: "令人驚艷！這操作已經有點東西了！" },
+        { score: 150, text: "漸入佳境！感覺來了擋都擋不住！" },
+        { score: 80,  text: "初露鋒芒！這手速有潛力喔！" }
     ];
 
-    const FALLBACK_COLORS = ['#f1c40f', '#3498db', '#2ecc71', '#e74c3c', '#34495e'];
-    let IMAGES = [];
+    const player = {
+        x: 0, y: 0, width: 60, height: 60,
+        currentSpeed: 0, baseSpeed: 380,
+        speedBuffTimer: 0, slowBuffTimer: 0, rainbowTimer: 0,    
+        isInvincible: false, invincibleTimer: 0,
+        isRaichu: false, raichuTimer: 0,
+        isSnorlax: false
+    };
 
-    // --- 3. 變數 ---
-    let board = [];
-    let score = 0;
-    let currentPiece = null;
-    let gameInterval = null;
-    let isMatching = false;
-    let isPaused = false;
-    const BASE_SPEED = 800;
-    const STORAGE_KEY = 'WuPokeGame_New'; // **更換 Key 避免讀到舊資料崩潰**
+    let drops = [];
+    let keys = {};
+    let touchXRelativeToCanvas = null;
 
-    // --- 4. 初始化 ---
-    try {
-        // 預載圖片
-        ASSETS.forEach((src, i) => {
-            const img = new Image();
-            img.crossOrigin = "Anonymous";
-            img.src = src;
-            IMAGES[i] = img;
-        });
+    // 道具清單
+    const items = [
+        { type: 'poke', score: 1, text: '🔴', weight: 50, speed: 200 },
+        { type: 'great', score: 2, text: '🔵', weight: 25, speed: 250 },
+        { type: 'ultra', score: 3, text: '⚫', weight: 10, speed: 320 },
+        { type: 'master', score: 10, text: '🟣', weight: 2, speed: 380 },
+        { type: 'berry', effect: 'speed', text: '🍒', weight: 5, speed: 250 },
+        { type: 'slow', effect: 'slow', text: '🧊', weight: 5, speed: 200 },
+        { type: 'rainbow', effect: 'transform', text: '🌈', weight: 1.5, speed: 450 },
+        { type: 'timer', effect: 'time', text: '⏳', weight: 3, speed: 300 },
+        { type: 'bomb', effect: 'damage', text: '💣', weight: 15, speed: 280 },
+        { type: 'thunder', effect: 'evolve', text: '⚡', weight: 2, speed: 400 }
+    ];
 
-        // 載入排行榜 (使用 try-catch 防止崩潰)
-        updateLeaderboard();
-        drawIntro();
-    } catch (error) {
-        console.error("初始化錯誤:", error);
-        // 就算出錯，至少畫出背景讓玩家知道網頁活著
-        drawIntro();
+    function resize() {
+        const rect = container.getBoundingClientRect();
+        canvas.width = rect.width;
+        canvas.height = rect.height;
+        player.y = canvas.height - player.height - 30;
+        if(player.x === 0 && canvas.width > 0) player.x = canvas.width / 2 - player.width / 2;
+        if(canvas.width < 400) document.getElementById('mobile-controls').style.fontSize = '18px';
     }
+    window.addEventListener('resize', resize);
+    setTimeout(resize, 100);
 
-    // --- 5. 核心邏輯 ---
-    function resetGame() {
-        board = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
-        score = 0;
-        updateUI();
+    window.addEventListener('keydown', e => {
+        if(document.activeElement.tagName === 'INPUT') return;
+        if(e.code === 'Space' && isGameRunning) togglePause();
+        keys[e.code] = true;
+    });
+    window.addEventListener('keyup', e => keys[e.code] = false);
+
+    if('ontouchstart' in window) document.getElementById('mobile-controls').style.display = 'flex';
+    
+    function getCanvasRelativeTouch(e) {
+        const rect = canvas.getBoundingClientRect();
+        const touch = e.touches[0];
+        if (touch.clientX >= rect.left && touch.clientX <= rect.right &&
+            touch.clientY >= rect.top && touch.clientY <= rect.bottom) return touch.clientX - rect.left;
+        return null;
     }
+    window.addEventListener('touchstart', e => touchXRelativeToCanvas = getCanvasRelativeTouch(e), { passive: false });
+    window.addEventListener('touchmove', e => {
+        touchXRelativeToCanvas = getCanvasRelativeTouch(e);
+        if (touchXRelativeToCanvas !== null) e.preventDefault(); 
+    }, { passive: false });
+    window.addEventListener('touchend', () => touchXRelativeToCanvas = null);
 
-    function spawnPiece() {
-        const x = 3; 
-        const maxType = score >= 600 ? 5 : 4; // 600分後加入卡比獸
-        const count = score >= 600 ? 4 : 3;   // 600分後變4連
-
-        let blocks = [];
-        for(let i=0; i<count; i++) blocks.push(Math.floor(Math.random() * maxType));
-
-        currentPiece = { x, y: 0, blocks, isHorizontal: false };
-
-        if (!isValid(x, 0, false)) endGame();
-    }
-
-    function startGameLoop() {
-        clearInterval(gameInterval);
-        gameInterval = setInterval(() => {
-            if (!isPaused && !isMatching) {
-                if (isValid(currentPiece.x, currentPiece.y + 1, currentPiece.isHorizontal)) {
-                    currentPiece.y++;
-                } else {
-                    lockPiece();
-                }
-                draw();
-            }
-        }, BASE_SPEED);
-    }
-
-    function move(dir) {
-        if (isValid(currentPiece.x + dir, currentPiece.y, currentPiece.isHorizontal)) {
-            currentPiece.x += dir;
-            draw();
-        }
-    }
-
-    function rotate() {
-        // 變換順序
-        const last = currentPiece.blocks.pop();
-        currentPiece.blocks.unshift(last);
-        draw();
-    }
-
-    function toggleDir() {
-        // 直橫切換
-        if (isValid(currentPiece.x, currentPiece.y, !currentPiece.isHorizontal)) {
-            currentPiece.isHorizontal = !currentPiece.isHorizontal;
-            draw();
-        } else if (isValid(currentPiece.x - 1, currentPiece.y, !currentPiece.isHorizontal)) {
-            currentPiece.x--;
-            currentPiece.isHorizontal = !currentPiece.isHorizontal;
-            draw();
-        }
-    }
-
-    function drop() {
-        while (isValid(currentPiece.x, currentPiece.y + 1, currentPiece.isHorizontal)) {
-            currentPiece.y++;
-        }
-        lockPiece();
-        draw();
-    }
-
-    function isValid(x, y, isH) {
-        if (!currentPiece) return false;
-        for (let i = 0; i < currentPiece.blocks.length; i++) {
-            let bx = isH ? x + i : x;
-            let by = isH ? y : y + i;
-            if (bx < 0 || bx >= COLS || by >= ROWS) return false;
-            if (by >= 0 && board[by][bx] !== null) return false;
-        }
-        return true;
-    }
-
-    function lockPiece() {
-        for (let i = 0; i < currentPiece.blocks.length; i++) {
-            let bx = currentPiece.isHorizontal ? currentPiece.x + i : currentPiece.x;
-            let by = currentPiece.isHorizontal ? currentPiece.y : currentPiece.y + i;
-            if(by < 0) { endGame(); return; }
-            board[by][bx] = currentPiece.blocks[i];
-        }
-        checkMatches();
-    }
-
-    function checkMatches() {
-        let matched = new Set();
-        let visited = new Set();
-
-        // 搜尋所有連通塊 (Flood Fill)
-        for(let r=0; r<ROWS; r++) {
-            for(let c=0; c<COLS; c++) {
-                if(board[r][c] !== null && !visited.has(r+','+c)) {
-                    let group = getGroup(r, c, board[r][c]);
-                    group.forEach(p => visited.add(p.r+','+p.c));
-                    if(group.length >= 4) {
-                        group.forEach(p => matched.add(p.r+','+p.c));
-                    }
-                }
-            }
-        }
-
-        if (matched.size > 0) {
-            isMatching = true;
-            cheerImg.classList.add('jump'); 
-            setTimeout(() => cheerImg.classList.remove('jump'), 500);
-
-            // 計分
-            let n = matched.size;
-            if(n==4) score+=5; else if(n==5) score+=6; else if(n==6) score+=8; else score+=15;
-            updateUI();
-
-            setTimeout(() => {
-                matched.forEach(k => {
-                    let [r, c] = k.split(',').map(Number);
-                    board[r][c] = null;
-                });
-                applyGravity();
-                setTimeout(() => { isMatching=false; checkMatches(); }, 300);
-            }, 300);
+    function togglePause() {
+        if(!isGameRunning || isGameOver) return;
+        isPaused = !isPaused;
+        const pauseScreen = document.getElementById('pause-screen');
+        const pauseBtn = document.getElementById('pause-btn');
+        if(isPaused) {
+            pauseScreen.classList.remove('hidden');
+            pauseBtn.innerText = "▶️";
+            lastTime = 0;
+            audioCtx.suspend();
         } else {
-            isMatching = false;
-            spawnPiece();
+            pauseScreen.classList.add('hidden');
+            pauseBtn.innerText = "⏸️";
+            lastTime = performance.now();
+            audioCtx.resume();
+            requestAnimationFrame(gameLoop);
         }
     }
 
-    function getGroup(r, c, type) {
-        let group = [];
-        let queue = [{r,c}];
-        let seen = new Set([r+','+c]);
-        while(queue.length) {
-            let curr = queue.pop();
-            group.push(curr);
-            [[0,1],[0,-1],[1,0],[-1,0]].forEach(d => {
-                let nr=curr.r+d[0], nc=curr.c+d[1];
-                if(nr>=0 && nr<ROWS && nc>=0 && nc<COLS && 
-                   board[nr][nc]===type && !seen.has(nr+','+nc)) {
-                    seen.add(nr+','+nc);
-                    queue.push({r:nr, c:nc});
-                }
-            });
+    function gameLoop(timestamp) {
+        if(isPaused) return;
+        if (!lastTime) lastTime = timestamp;
+        const deltaTime = (timestamp - lastTime) / 1000;
+        lastTime = timestamp;
+
+        if (!isGameOver) {
+            updateGameLogic(deltaTime);
+            draw();
         }
-        return group;
+        requestAnimationFrame(gameLoop);
     }
 
-    function applyGravity() {
-        for(let c=0; c<COLS; c++) {
-            let write = ROWS-1;
-            for(let r=ROWS-1; r>=0; r--) {
-                if(board[r][c] !== null) {
-                    board[write][c] = board[r][c];
-                    if(write !== r) board[r][c] = null;
-                    write--;
-                }
+    function updateGameLogic(deltaTime) {
+        // 召喚檢查 (500)
+        if (score >= 500 && !player.isSnorlax) {
+            player.isSnorlax = true;
+            player.width = 120; player.height = 120;
+            player.y = canvas.height - player.height - 30;
+            playSound('evolve');
+            // 觸發召喚特效
+            showSummonAlert();
+            if (player.x + player.width > canvas.width) player.x = canvas.width - player.width;
+        }
+
+        // 速度邏輯
+        let levelMultiplier = 1.0;
+        if (score >= 150) levelMultiplier = 2.0;
+        else if (score >= 100) levelMultiplier = 1.6;
+        else if (score >= 50) levelMultiplier = 1.3;
+        
+        if (player.isRaichu) globalSpeedMultiplier = 4.0;
+        else if (player.slowBuffTimer > 0) globalSpeedMultiplier = 1.0; 
+        else if (player.speedBuffTimer > 0) globalSpeedMultiplier = levelMultiplier * 1.5;
+        else globalSpeedMultiplier = levelMultiplier;
+        
+        speedValDisplay.innerText = globalSpeedMultiplier.toFixed(1);
+        checkPraise();
+
+        // 狀態更新
+        timeLeft -= deltaTime;
+        if (timeLeft <= 0) { timeLeft = 0; showResult(true); }
+        document.getElementById('time').innerText = Math.ceil(timeLeft);
+
+        if (player.speedBuffTimer > 0) player.speedBuffTimer -= deltaTime;
+        if (player.invincibleTimer > 0) {
+            player.invincibleTimer -= deltaTime;
+            if (player.invincibleTimer <= 0) { player.isInvincible = false; damageOverlay.style.opacity = 0; }
+        }
+        if (player.slowBuffTimer > 0) {
+            player.slowBuffTimer -= deltaTime;
+            if (player.slowBuffTimer <= 0) hideStatusAlert();
+        }
+        if (player.rainbowTimer > 0) {
+            player.rainbowTimer -= deltaTime;
+            if (player.rainbowTimer <= 0) hideStatusAlert();
+        }
+        if (player.isRaichu) {
+            player.raichuTimer -= deltaTime;
+            if (player.raichuTimer <= 0) { player.isRaichu = false; hideStatusAlert(); }
+        }
+
+        // 移動
+        player.currentSpeed = player.baseSpeed * globalSpeedMultiplier;
+        if (player.isSnorlax) player.currentSpeed *= 0.9;
+
+        let moveStep = player.currentSpeed * deltaTime;
+        if (keys['ArrowLeft']) player.x -= moveStep;
+        if (keys['ArrowRight']) player.x += moveStep;
+        if (touchXRelativeToCanvas !== null) {
+            if (touchXRelativeToCanvas < canvas.width / 2) player.x -= moveStep;
+            else player.x += moveStep;
+        }
+        if (player.x < 0) player.x = 0;
+        if (player.x + player.width > canvas.width) player.x = canvas.width - player.width;
+
+        // 生成
+        spawnTimer += deltaTime;
+        let baseSpawnRate = 0.8;
+        let actualSpawnRate = baseSpawnRate / (globalSpeedMultiplier * 0.8);
+        if (actualSpawnRate < 0.15) actualSpawnRate = 0.15; 
+        if (player.rainbowTimer > 0) actualSpawnRate = 0.2; 
+
+        if (spawnTimer > actualSpawnRate) { spawnItem(); spawnTimer = 0; }
+
+        for (let i = drops.length - 1; i >= 0; i--) {
+            let drop = drops[i];
+            drop.y += drop.speed * globalSpeedMultiplier * deltaTime;
+            if (drop.x < player.x + player.width && drop.x + drop.size > player.x &&
+                drop.y < player.y + player.height && drop.y + drop.size > player.y) {
+                handleCollision(drop); drops.splice(i, 1); continue;
             }
+            if (drop.y > canvas.height) drops.splice(i, 1);
         }
-        draw();
+    }
+
+    function checkPraise() {
+        let msg = ""; let newLevel = 0;
+        for (let pm of praiseMessages) {
+            if (score >= pm.score) { msg = pm.text; newLevel = pm.score; break; }
+        }
+        if (newLevel > 0 && newLevel !== currentPraiseLevel) {
+            currentPraiseLevel = newLevel;
+            praiseTextEl.innerText = msg;
+            praiseTextEl.classList.remove('pop-in');
+            void praiseTextEl.offsetWidth; 
+            praiseTextEl.classList.add('pop-in');
+        }
+    }
+
+    function spawnItem() {
+        if (player.rainbowTimer > 0) {
+            const masterBall = items.find(i => i.type === 'master');
+            drops.push({ ...masterBall, x: Math.random() * (canvas.width - 40), y: -50, size: 40 });
+            return;
+        }
+        const totalWeight = items.reduce((sum, item) => sum + item.weight, 0);
+        let random = Math.random() * totalWeight;
+        let selectedItem = items[0];
+        for (let item of items) {
+            if (random < item.weight) { selectedItem = item; break; }
+            random -= item.weight;
+        }
+        drops.push({ ...selectedItem, x: Math.random() * (canvas.width - 40), y: -50, size: 40 });
+    }
+
+    function showStatusAlert(title, desc, color) {
+        statusTitle.innerText = title; statusTitle.style.color = color;
+        statusDesc.innerText = desc; statusAlert.style.display = 'block';
+    }
+    function hideStatusAlert() {
+        if (player.isRaichu || player.rainbowTimer > 0 || player.slowBuffTimer > 0) return;
+        statusAlert.style.display = 'none';
+    }
+    
+    // 新增：顯示召喚卡比獸特效
+    function showSummonAlert() {
+        const alertEl = document.getElementById('summon-alert');
+        alertEl.style.display = 'block';
+        alertEl.classList.add('flashing');
+        setTimeout(() => {
+            alertEl.style.display = 'none';
+            alertEl.classList.remove('flashing');
+        }, 3000); // 3秒後消失
+    }
+
+    function convertBallsToMaster() {
+        drops.forEach(drop => {
+            if (['poke', 'great', 'ultra', 'bomb'].includes(drop.type)) {
+                drop.type = 'master'; drop.score = 10; drop.text = '🟣'; drop.effect = undefined; 
+            }
+        });
+    }
+
+    function handleCollision(item) {
+        if (player.isRaichu) {
+            score -= 3; updateScore(); createFloatingText("-3", player.x, player.y, '#ff5252'); playSound('damage');
+            if (item.type !== 'bomb') { container.classList.add('shake'); setTimeout(() => container.classList.remove('shake'), 200); }
+            return;
+        }
+        if (item.type === 'poke') ballCounts.poke++;
+        if (item.type === 'great') ballCounts.great++;
+        if (item.type === 'ultra') ballCounts.ultra++;
+        if (item.type === 'master') ballCounts.master++;
+
+        if (item.type === 'bomb') {
+            if (!player.isInvincible) takeDamage();
+        } else if (item.type === 'thunder') {
+            player.isRaichu = true; player.raichuTimer = 10; player.slowBuffTimer = 0; player.rainbowTimer = 0; 
+            showStatusAlert("⚡ 雷丘暴走中 ⚡", "吃到任何東西扣 3 分!", "#ffeb3b");
+            createFloatingText("⚡MAX SPEED!", player.x, player.y - 40, '#ffeb3b'); playSound('evolve');
+        } else if (item.type === 'rainbow') {
+            player.rainbowTimer = 5; convertBallsToMaster();
+            showStatusAlert("🌈 彩虹時刻 🌈", "全場大師球！瘋狂得分！", "#00e676");
+            createFloatingText("BONUS TIME!", player.x, player.y, '#00e676'); playSound('master');
+        } else if (item.type === 'slow') {
+            player.slowBuffTimer = 6; player.speedBuffTimer = 0; 
+            showStatusAlert("🧊 極度冷靜 🧊", "速度降回 1 倍", "#29b6f6");
+            createFloatingText("Slow Down...", player.x, player.y, '#29b6f6'); playSound('catch');
+        } else if (item.type === 'berry') {
+            player.speedBuffTimer = 5; player.slowBuffTimer = 0; 
+            createFloatingText("Speed UP!", player.x, player.y, '#ffff00'); playSound('catch');
+        } else if (item.type === 'timer') {
+            timeLeft += 5; createFloatingText("+5s", player.x, player.y, '#00e676'); playSound('catch');
+        } else {
+            score += item.score; updateScore(); createFloatingText(`+${item.score}`, player.x, player.y, '#fff');
+            if (item.type === 'master') playSound('master'); else playSound('catch');
+        }
+    }
+
+    function takeDamage() {
+        currentHearts--; updateHearts(); playSound('damage');
+        container.classList.add('shake'); damageOverlay.style.opacity = 0.6;
+        setTimeout(() => { container.classList.remove('shake'); damageOverlay.style.opacity = 0; }, 500);
+        if (currentHearts <= 0) showResult(false); else { player.isInvincible = true; player.invincibleTimer = 1.5; }
+    }
+
+    function updateScore() { document.getElementById('score').innerText = score; }
+    function updateHearts() {
+        let heartStr = ''; for(let i=0; i<currentHearts; i++) heartStr += '❤️';
+        document.getElementById('hearts').innerText = heartStr;
+    }
+    function createFloatingText(text, x, y, color) {
+        const el = document.createElement('div'); el.className = 'floating-text'; el.innerText = text;
+        el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.color = color;
+        container.appendChild(el); setTimeout(() => el.remove(), 800);
     }
 
     function draw() {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         
-        ctx.strokeStyle = 'rgba(255,255,255,0.1)'; ctx.lineWidth = 1;
-        for(let i=0; i<=COLS; i++) { ctx.beginPath(); ctx.moveTo(i*BLOCK_SIZE,0); ctx.lineTo(i*BLOCK_SIZE,canvas.height); ctx.stroke(); }
-        for(let i=0; i<=ROWS; i++) { ctx.beginPath(); ctx.moveTo(0,i*BLOCK_SIZE); ctx.lineTo(canvas.width,i*BLOCK_SIZE); ctx.stroke(); }
+        // 彩虹模式背景
+        if (player.rainbowTimer > 0) {
+            let gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+            gradient.addColorStop(0, "rgba(255, 0, 0, 0.1)"); gradient.addColorStop(0.2, "rgba(255, 165, 0, 0.1)");
+            gradient.addColorStop(0.4, "rgba(255, 255, 0, 0.1)"); gradient.addColorStop(0.6, "rgba(0, 128, 0, 0.1)");
+            gradient.addColorStop(0.8, "rgba(0, 0, 255, 0.1)"); gradient.addColorStop(1, "rgba(128, 0, 128, 0.1)");
+            ctx.fillStyle = gradient; ctx.fillRect(0,0,canvas.width, canvas.height);
+        }
 
-        for(let r=0; r<ROWS; r++) {
-            for(let c=0; c<COLS; c++) {
-                if(board[r][c] !== null) drawBlock(c, r, board[r][c]);
+        // 繪製角色 (使用精緻圖片)
+        if (!(player.isInvincible && Math.floor(Date.now() / 100) % 2 === 0)) {
+            let img = player.isSnorlax ? snorlaxImg : pikachuImg;
+            ctx.drawImage(img, player.x, player.y, player.width, player.height);
+            // 雷丘特效
+            if(player.isRaichu) {
+                 ctx.strokeStyle = '#ff6f00'; ctx.lineWidth = 4; ctx.beginPath();
+                 ctx.arc(player.x + player.width/2, player.y + player.height/2, player.width/2 + 8, 0, Math.PI * 2); ctx.stroke();
             }
         }
 
-        if(currentPiece && !isMatching && !isPaused) {
-            for(let i=0; i<currentPiece.blocks.length; i++) {
-                let bx = currentPiece.isHorizontal ? currentPiece.x + i : currentPiece.x;
-                let by = currentPiece.isHorizontal ? currentPiece.y : currentPiece.y + i;
-                if(by >= 0) drawBlock(bx, by, currentPiece.blocks[i]);
-            }
-            // 外框
-            ctx.strokeStyle = '#f1c40f'; ctx.lineWidth = 3;
-            let w = currentPiece.isHorizontal ? currentPiece.blocks.length * BLOCK_SIZE : BLOCK_SIZE;
-            let h = currentPiece.isHorizontal ? BLOCK_SIZE : currentPiece.blocks.length * BLOCK_SIZE;
-            ctx.strokeRect(currentPiece.x * BLOCK_SIZE, currentPiece.y * BLOCK_SIZE, w, h);
-        }
+        ctx.font = '38px Segoe UI Emoji'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        for (let drop of drops) ctx.fillText(drop.text, drop.x + drop.size/2, drop.y + drop.size/2);
     }
 
-    function drawBlock(x, y, type) {
-        const img = IMAGES[type];
-        const px = x * BLOCK_SIZE;
-        const py = y * BLOCK_SIZE;
-        
-        // **安全機制**：如果圖片下載好了就畫圖，不然就畫顏色，絕對不留白
-        if(img && img.complete && img.naturalWidth > 0) {
-            ctx.drawImage(img, px+2, py+2, BLOCK_SIZE-4, BLOCK_SIZE-4);
-        } else {
-            ctx.fillStyle = FALLBACK_COLORS[type];
-            ctx.fillRect(px+2, py+2, BLOCK_SIZE-4, BLOCK_SIZE-4);
-        }
+    function startGame() {
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('leaderboard-screen').classList.add('hidden');
+        isGameRunning = true; isPaused = false;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        resetVariables(); lastTime = performance.now(); requestAnimationFrame(gameLoop);
     }
 
-    function drawIntro() {
-        ctx.fillStyle = 'rgba(0,0,0,0.5)';
-        ctx.fillRect(0,0,canvas.width, canvas.height);
-        ctx.fillStyle = 'white'; ctx.font = '20px Microsoft JhengHei'; ctx.textAlign = 'center';
-        ctx.fillText("歡迎挑戰!", canvas.width/2, canvas.height/2);
+    function resetGame() {
+        document.querySelectorAll('.overlay-screen').forEach(el => el.classList.add('hidden'));
+        document.getElementById('start-screen').classList.remove('hidden');
+        const input = document.getElementById('username-input');
+        input.value = ''; input.style.borderColor = '#ffeb3b';
+        document.getElementById('input-error').style.display = 'none';
+        praiseTextEl.innerText = ""; praiseTextEl.style.opacity = 0;
+        hideStatusAlert();
+        // 隱藏可能存在的召喚特效
+        document.getElementById('summon-alert').style.display = 'none';
     }
 
-    function drawPaused() {
-        ctx.fillStyle = 'rgba(0,0,0,0.5)';
-        ctx.fillRect(0,0,canvas.width, canvas.height);
-        ctx.fillStyle = 'white'; ctx.font = '30px Microsoft JhengHei'; ctx.textAlign = 'center';
-        ctx.fillText("遊戲暫停", canvas.width/2, canvas.height/2);
+    function resetVariables() {
+        score = 0; timeLeft = 120; currentHearts = maxHearts; drops = [];
+        ballCounts = { poke: 0, great: 0, ultra: 0, master: 0 };
+        player.x = canvas.width / 2 - 30; 
+        player.isInvincible = false; player.isRaichu = false;
+        player.isSnorlax = false; player.width = 60; player.height = 60; player.y = canvas.height - player.height - 30;
+        player.speedBuffTimer = 0; player.slowBuffTimer = 0; player.rainbowTimer = 0; player.raichuTimer = 0;
+        currentPraiseLevel = 0;
+        updateScore(); updateHearts();
+        document.getElementById('time').innerText = timeLeft;
+        document.getElementById('pause-btn').innerText = "⏸️";
+        document.querySelectorAll('.floating-text').forEach(el => el.remove());
+        hideStatusAlert();
     }
 
-    function updateUI() { document.getElementById('score').innerText = score; }
-
-    function endGame() {
-        clearInterval(gameInterval);
-        setTimeout(() => {
-            alert(`遊戲結束！得分：${score}`);
-            let name = prompt("請輸入名字 (限英數)：");
-            if(name && /^[a-zA-Z0-9]+$/.test(name)) {
-                try {
-                    let list = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
-                    if(!Array.isArray(list)) list = [];
-                    list.push({name, score});
-                    list.sort((a,b) => b.score - a.score);
-                    localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0,5)));
-                    updateLeaderboard();
-                } catch(e) {
-                    console.error("儲存失敗", e);
-                }
-            }
-            location.reload();
-        }, 100);
+    // ... (Result, Submit, Leaderboard functions remain exactly the same as before) ...
+    function showResult(isWin) {
+        isGameOver = true;
+        if(isWin) playSound('master'); else playSound('gameover');
+        const screen = document.getElementById('result-screen');
+        const title = document.getElementById('result-title');
+        const msg = document.getElementById('result-msg');
+        const inputSection = document.getElementById('input-section');
+        const btnSubmit = document.getElementById('btn-submit');
+        const lowScoreMsg = document.getElementById('low-score-msg');
+        let survivedTime = 120 - Math.ceil(timeLeft);
+        if(isWin) survivedTime = 120;
+        if (isWin) { title.innerText = "🎉 任務達成 🎉"; title.style.color = "#69f0ae"; msg.innerText = "恭喜！你成功存活了 2 分鐘！"; } 
+        else { title.innerText = "GAME OVER"; title.style.color = "#ff5252"; msg.innerText = "皮卡丘力竭倒下了..."; }
+        document.getElementById('end-time').innerText = survivedTime + 's';
+        document.getElementById('stat-poke').innerText = ballCounts.poke;
+        document.getElementById('stat-great').innerText = ballCounts.great;
+        document.getElementById('stat-ultra').innerText = ballCounts.ultra;
+        document.getElementById('stat-master').innerText = ballCounts.master;
+        document.getElementById('final-score').innerText = score;
+        if (score >= 150) { inputSection.classList.remove('hidden'); btnSubmit.classList.remove('hidden'); lowScoreMsg.classList.add('hidden'); } 
+        else { inputSection.classList.add('hidden'); btnSubmit.classList.add('hidden'); lowScoreMsg.classList.remove('hidden'); }
+        screen.classList.remove('hidden');
     }
-
-    function updateLeaderboard() {
-        try {
-            let list = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
-            if(!Array.isArray(list)) list = [];
-            let html = list.map((s,i) => `<div>${i+1}. ${s.name} : ${s.score}</div>`).join('');
-            document.getElementById('leaderboard-list').innerHTML = html || '尚無紀錄';
-        } catch(e) {
-            document.getElementById('leaderboard-list').innerHTML = '讀取錯誤';
-        }
+    function submitScore() {
+        const input = document.getElementById('username-input'); const errorMsg = document.getElementById('input-error');
+        const name = input.value.trim(); const regex = /^[a-zA-Z0-9]+$/;
+        if (!name) { alert("請輸入暱稱！"); return; }
+        if (!regex.test(name)) { input.style.borderColor = "#ff5252"; errorMsg.style.display = "block"; return; }
+        let survivedTime = 120 - Math.ceil(timeLeft); if(timeLeft <= 0) survivedTime = 120;
+        saveToLeaderboard(name, score, survivedTime); showLeaderboard();
     }
-
-    document.addEventListener('keydown', e => {
-        if(isPaused || isMatching || !currentPiece) return;
-        if(e.key === 'ArrowLeft') move(-1);
-        if(e.key === 'ArrowRight') move(1);
-        if(e.key === 'ArrowDown') drop();
-        if(e.key === 'ArrowUp') rotate();
-        if(e.key === ' ') { e.preventDefault(); toggleDir(); }
-        if(e.key === 'p' || e.key === 'P') pauseBtn.click();
-    });
-
-    let tx=0, ty=0;
-    canvas.addEventListener('touchstart', e => { tx=e.touches[0].clientX; ty=e.touches[0].clientY; e.preventDefault(); }, {passive:false});
-    canvas.addEventListener('touchend', e => {
-        let dx = e.changedTouches[0].clientX - tx;
-        let dy = e.changedTouches[0].clientY - ty;
-        if(Math.abs(dx) > 30) move(dx>0?1:-1);
-        else if(dy > 30) drop();
-        else rotate();
-    });
-
+    function saveToLeaderboard(name, score, time) {
+        let ranks = JSON.parse(localStorage.getItem('pikachu_survival_rank_v9')) || [];
+        ranks.push({ name: name, score: score, time: time, date: new Date().toLocaleDateString() });
+        ranks.sort((a, b) => { if (b.score !== a.score) return b.score - a.score; return b.time - a.time; });
+        if (ranks.length > 10) ranks = ranks.slice(0, 10);
+        localStorage.setItem('pikachu_survival_rank_v9', JSON.stringify(ranks));
+    }
+    function showLeaderboard(fromStart = false) {
+        document.getElementById('result-screen').classList.add('hidden');
+        if(fromStart) document.getElementById('start-screen').classList.add('hidden');
+        const screen = document.getElementById('leaderboard-screen'); const tbody = document.getElementById('leaderboard-body');
+        let ranks = JSON.parse(localStorage.getItem('pikachu_survival_rank_v9')) || [];
+        tbody.innerHTML = '';
+        if (ranks.length === 0) { tbody.innerHTML = '<tr><td colspan="4">尚無紀錄，快來挑戰 150 分！</td></tr>'; } 
+        else { ranks.forEach((r, index) => { let row = `<tr><td>${index + 1}</td><td>${r.name}</td><td>${r.score}</td><td>${r.time}s</td></tr>`; tbody.innerHTML += row; }); }
+        screen.classList.remove('hidden');
+    }
+    resize();
 </script>
 </body>
 </html>
